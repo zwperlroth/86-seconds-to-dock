@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>86 Seconds to Dock — Flight Test</title><link rel="stylesheet" href="./style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>86 Seconds to Dock — Rescue Practice</title><link rel="stylesheet" href="./style.css"></head>
 <body>
-<header><div><span class="eyebrow">RICE COMP 101 / FLIGHT TEST 01</span><h1>86 Seconds to Dock</h1></div><span id="status">FREE FLIGHT</span></header>
+<header><div><span class="eyebrow">RICE COMP 101 / RESCUE PRACTICE</span><h1>86 Seconds to Dock</h1></div><span id="status">FREE FLIGHT</span></header>
 <main>
 <section class="telemetry" aria-label="Flight telemetry">
 <div><span>VELOCITY</span><strong id="velocity"></strong></div><div><span>ACCELERATION</span><strong id="acceleration"></strong></div><div><span>OXYGEN</span><strong id="oxygen">100%</strong></div><div><span>FUEL</span><strong id="fuel"></strong></div>
+<div><span>RESCUE SEAT</span><strong id="seat">0 / 1</strong></div>
 </section>
-<div class="viewport"><canvas id="flight" width="1000" height="600" aria-label="Overhead flight arena. Use Left and Right to turn, Up to thrust, and P to pause."></canvas>
-<div id="overlay" hidden><div class="dialog"><span class="eyebrow">FLIGHT TEST</span><h2 id="message"></h2><p id="detail"></p><button id="resume">Resume flight</button><button id="restart">Restart flight</button></div></div></div>
+<div class="viewport"><canvas id="flight" width="1000" height="600" aria-label="Overhead flight arena. Use Left and Right to turn, Up to thrust, Space to fire, R to reset, and P to pause."></canvas>
+<div id="overlay" hidden><div class="dialog"><span class="eyebrow">RESCUE PRACTICE</span><h2 id="message"></h2><p id="detail"></p><button id="resume">Resume flight</button><button id="restart">Restart flight</button></div></div></div>
+<div class="readout"><span id="notice" role="status"></span><span>○ &nbsp;+3 s coast</span></div>
 </main>
-<footer><div><kbd>←</kbd> <kbd>→</kbd> Rotate <kbd>↑</kbd> Thrust <kbd>P</kbd> Pause</div><p>Coast freely. Turn against your motion and thrust to brake.</p><span>Oxygen held full · Stay inside the boundary</span></footer>
+<footer><div><kbd>←</kbd> <kbd>→</kbd> Rotate <kbd>↑</kbd> Thrust <kbd>Space</kbd> Fire tether <kbd>P</kbd> Pause <kbd>R</kbd> Reset practice</div><p>Press R, then Space for your first pickup. Aim the nose at the amber suit and match its drift.</p></footer>
 <script type="module" src="./game.js"></script>
 </body></html>

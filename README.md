@@ -1,7 +1,7 @@
 # 86 Seconds to Dock
 
 A plain HTML, CSS, JavaScript, and Canvas flight prototype for Rice COMP 101.
-This first milestone contains only flight: no astronauts, docking, or oxygen countdown.
+Practice intercepting one drifting astronaut and bringing them aboard with a nose-mounted tether. Oxygen stays full throughout practice.
 
 ## Run locally
 
@@ -13,6 +13,8 @@ No build or dependencies required. All asset imports are relative for future Git
 - Left / Right: rotate the nose.
 - Hold Up: thrust; release to coast without drag.
 - P: pause / resume. Switching tabs or windows also pauses.
+- Space: fire from the nose. A missed shot retracts before the next shot.
+- R: instantly reset the same practice encounter.
 - Restart flight: reset after leaving the boundary (also available while paused).
 
 The circular hull has radius 10 world units. Its forward pointer marks the nose.
@@ -29,6 +31,12 @@ large jumps after browser stalls. Pausing preserves velocity, position, fuel, an
 resume requires fresh control input. Restart resets the complete state and input.
 
 Run `node --test` (Node 18+) for physics regression tests.
-Manual test: hold Up while initially facing right, release Up, hold Left for one second.
-The ship should face left while still drifting right. Apply Up to reduce rightward speed.
-Press P to freeze the run and P again to continue. Fly across the boundary and select Restart flight.
+Press R and immediately tap Space for a repeatable first pickup. The astronaut starts 40 units
+ahead and drifts right at 2 units/s. Watch the astronaut reel to the hatch and the seat fill on arrival.
+Try resetting and turning away before firing to see a miss. The dotted tracks and hollow rings
+show where each freely coasting body will be in three seconds at its current velocity.
+
+Each ship length is 25 units from stern to nose. The tether reaches 75 units beyond the hatch.
+The moving tip must touch the astronaut. Latching depends on the difference between their
+velocity vectors. A fast approach releases the tether. Direct hull contact has a separate
+collision check and can nudge or kill the astronaut.
