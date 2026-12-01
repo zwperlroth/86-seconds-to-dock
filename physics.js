@@ -37,6 +37,7 @@ export function crewCount(state) {
 }
 
 export function oxygenRate(state) {
+  if (state.practice) return 0;
   return CONFIG.baseOxygenRate + CONFIG.passengerOxygenRate * crewCount(state);
 }
 
@@ -94,7 +95,7 @@ export function step(state, input, dt) {
     return;
   }
   if (state.astronauts.every(person => person.status === 'dead')) {
-    endMission(state, 'Both astronauts lost');
+    endMission(state, state.astronauts.length === 1 ? 'Astronaut lost' : 'Both astronauts lost');
     return;
   }
   const edge = CONFIG.boundaryInset + CONFIG.shipRadius;
@@ -130,6 +131,7 @@ export function tetherTip(state) {
 }
 
 export function fireTether(state) {
+  if (state.practice && state.practice.stage !== 'latch') return false;
   if (state.paused || state.ended || !state.astronauts.some(person => person.status === 'free') ||
       state.tether.phase !== 'idle') return false;
   state.tether = { phase: 'extending', length: 0, angle: state.heading, target: -1 };

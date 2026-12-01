@@ -1,7 +1,9 @@
 import {
-  CONFIG, createState, acceleration, step, togglePause, fireTether, tetherTip,
+  CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount,
 } from './physics.js';
+import { chooseMission, createMission } from './layouts.js';
+import { createPractice, stepPractice, practicePrompt } from './practice.js';
 import { drawOrbitalPlate, drawCapsule, drawSuit } from './flight-art.js';
 
 const canvas = document.querySelector('#flight');
@@ -12,8 +14,10 @@ const instruments = document.querySelector('.instruments');
 const input = { up: false, left: false, right: false };
 const keys = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right' };
 const tau = 2 * Math.PI;
-let state = createState();
-let ready = true;
+// The manual owns no simulation or clock. A selection is kept separately from
+// live state so a retry can rebuild every body from the original coordinates.
+let state = null;
+let selection = null;
 let previousTime = null;
 let accumulator = 0;
 
@@ -22,32 +26,66 @@ function clearInput() {
   accumulator = 0;
   previousTime = null;
 }
-function retry() {
-  state = createState();
-  ready = true;
+function begin(next) {
   clearInput();
+  state = next;
+  const practice = Boolean(state.practice);
+  canvas.setAttribute('aria-label', practice
+    ? 'Guided flight practice. Rescue one astronaut and dock at the striped opening.'
+    : 'Timed rescue mission. Rescue the two astronauts and dock at the striped opening.');
+  hud.manual.hidden = true;
+  hud.console.hidden = false;
+  hud.overlay.hidden = true;
+  hud.tutorial.hidden = !practice;
+  hud.skipPractice.hidden = !practice;
+  hud.repeatPractice.hidden = !practice;
+  hud.newMission.hidden = practice;
+  hud.restart.textContent = practice ? 'Repeat Practice' : 'Retry This Layout';
+  hud.dialogNewMission.textContent = practice ? 'Launch Mission' : 'New Mission';
+  hud.layoutInfo.textContent = practice ? 'Guided practice' : state.layoutName + ' · ' + selection.turn * 90 + '°';
+  seats.forEach((icon,i) => { icon.hidden = i >= state.astronauts.length; });
   canvas.focus({ preventScroll: true });
 }
+function newMission() {
+  selection = chooseMission();
+  begin(createMission(selection));
+}
+function startPractice() {
+  selection = null;
+  begin(createPractice());
+}
+function retry() {
+  if (state.practice) startPractice();
+  else begin(createMission(selection));
+}
+function showManual() {
+  state = null;
+  selection = null;
+  clearInput();
+  hud.console.hidden = true;
+  hud.manual.hidden = false;
+  hud.practice.focus({ preventScroll: true });
+}
 function pause() {
-  if (ready || state.ended) return;
+  if (!state || state.ended) return;
   togglePause(state);
   clearInput();
   if (!state.paused) canvas.focus({ preventScroll: true });
 }
 function suspend() {
-  if (!ready && !state.ended) state.paused = true;
+  if (state && !state.ended) state.paused = true;
   clearInput();
 }
 canvas.tabIndex = -1;
 window.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!state || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.code === 'KeyR' && !event.repeat) return retry();
   if (event.code === 'KeyP' && !event.repeat) return pause();
   if (state.paused || state.ended || event.target instanceof HTMLButtonElement) return;
   if (event.key in keys || event.code === 'Space') {
     event.preventDefault();
-    ready = false;
-    if (event.code === 'Space' && !event.repeat) fireTether(state);
+    if (event.repeat) return;
+    if (event.code === 'Space') fireTether(state);
     if (event.key in keys) input[keys[event.key]] = true;
   }
 });
@@ -58,6 +96,12 @@ window.addEventListener('blur', suspend);
 document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
 hud.resume.addEventListener('click', pause);
 hud.restart.addEventListener('click', retry);
+hud.backManual.addEventListener('click', showManual);
+hud.practice.addEventListener('click', startPractice);
+hud.repeatPractice.addEventListener('click', startPractice);
+for (const button of [hud.launch, hud.newMission, hud.skipPractice, hud.dialogNewMission]) {
+  button.addEventListener('click', newMission);
+}
 
 function vectorText(x, y, unit) {
   const magnitude = Math.hypot(x, y);
@@ -120,7 +164,15 @@ function predict(body, color, radius) {
   const y = body.y + body.vy * CONFIG.predictionSeconds;
   ctx.strokeStyle = color; ctx.lineWidth = 1;
   ctx.setLineDash([1,4]); ctx.beginPath(); ctx.moveTo(body.x,body.y); ctx.lineTo(x,y); ctx.stroke();
-  ctx.setLineDash([]); marker(x,y,radius,color);
+  ctx.setLineDash([]);
+  marker(x,y,radius,color);
+  if (body === state && Math.hypot(body.vx,body.vy) > .5) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(Math.atan2(body.vy,body.vx));
+    ctx.beginPath(); ctx.moveTo(-5,-3); ctx.lineTo(0,0); ctx.lineTo(-5,3); ctx.stroke();
+    ctx.restore();
+  }
 }
 function label(text, x, y, color = '#dfcfaf') {
   ctx.font = '9px "Courier New", monospace';
@@ -143,7 +195,7 @@ function drawStation() {
   const y = port.y + 49;
   ctx.strokeStyle = '#c49c72'; ctx.lineWidth = .7; ctx.beginPath();
   ctx.moveTo(future.x+4, future.y+4); ctx.lineTo(port.x+15, y-3); ctx.lineTo(port.x+23,y-3); ctx.stroke();
-  label(count ? `Dock to finish · ${count} of 2 aboard` : 'PORT / +3 s', port.x+25,y,'#eebc87');
+  label(count ? `Dock to finish · ${count} of ${state.astronauts.length} aboard` : 'PORT / +3 s', port.x+25,y,'#eebc87');
 }
 function drawDebris(fragment, index) {
   ctx.save(); ctx.translate(fragment.x,fragment.y);
@@ -182,7 +234,7 @@ function paint() {
   ctx.save(); ctx.translate(state.x,state.y); ctx.rotate(state.heading);
   const {ax,ay} = acceleration(state,input);
   drawCapsule(ctx,Math.hypot(ax,ay)>0); ctx.restore();
-  if (ready) label('YOU',state.x-10,state.y+25);
+  if (Math.hypot(state.vx,state.vy) < 0.1) label('YOU',state.x-10,state.y+25);
 }
 function readouts() {
   const count = crewCount(state);
@@ -190,40 +242,46 @@ function readouts() {
   hud.velocity.textContent = vectorText(state.vx,state.vy,'u/s');
   const {ax,ay} = acceleration(state,input);
   hud.acceleration.textContent = vectorText(ax,ay,'u/s²');
-  hud.oxygen.textContent = pct + '%';
-  hud.remaining.textContent = Math.ceil(oxygenSeconds(state)) + ' s';
+  hud.oxygen.textContent = state.practice ? 'Unlimited' : pct + '%';
+  hud.remaining.textContent = state.practice ? '∞' : Math.ceil(oxygenSeconds(state)) + ' s';
   hud.fuel.textContent = state.fuel.toFixed(1) + '%';
-  hud.seat.textContent = count + ' / 2 aboard';
+  hud.seat.textContent = count + ' / ' + state.astronauts.length + ' aboard';
   seats.forEach((icon,i) => icon.classList.toggle('on',i<count));
   const underHud = body => body.x < 345 && body.y < 215;
   instruments.classList.toggle('dim',underHud(state) || state.astronauts.some(p=>p.status==='free' && underHud(p)));
-  hud.status.textContent = ready ? 'Standby' : state.ended ? 'Run ended' : state.paused ? 'Paused' : 'In flight';
-  const notice = ready ? 'Space to launch & fire · Rescue crew, then dock nose-first.' :
-    state.notice || 'Match drift to latch · Enter the striped port slowly.';
+  hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Practice' : 'In flight';
+  const notice = state.ended ? state.reason : state.notice || 'Match drift to latch · Enter the striped port slowly.';
+  if (state.practice) {
+    const prompt = practicePrompt(state);
+    if (hud.tutorial.textContent !== prompt) hud.tutorial.textContent = prompt;
+  }
   if (hud.notice.textContent !== notice) hud.notice.textContent = notice;
   const showPanel = state.paused || state.ended;
   const opening = hud.overlay.hidden && showPanel;
   hud.overlay.hidden = !showPanel;
   if (!showPanel) return;
-  hud.report.textContent = state.ended ? 'Mission report' : 'Flight hold';
+  hud.report.textContent = state.ended ? (state.practice ? 'Practice report' : 'Mission report') : 'Flight hold';
   hud.message.textContent = state.ended ? state.result : 'Flight paused';
   hud.detail.textContent = state.ended ? state.reason : 'Press P to resume.';
   hud.results.hidden = !state.ended;
   hud.resume.hidden = state.ended;
-  hud.returned.textContent = (['Rescue','Full Rescue'].includes(state.result) ? count : 0) + ' / 2';
-  hud.finalOxygen.textContent = state.oxygen.toFixed(1) + ' units / ' + pct + '%';
+  hud.returned.textContent = (['Rescue','Full Rescue','Practice complete'].includes(state.result) ? count : 0) + ' / ' + state.astronauts.length;
+  hud.finalOxygen.textContent = state.practice ? 'Unlimited' : state.oxygen.toFixed(1) + ' units / ' + pct + '%';
   hud.finalFuel.textContent = hud.fuel.textContent;
   if (opening) (state.ended ? hud.restart : hud.resume).focus({preventScroll:true});
 }
 function frame(time) {
-  if (previousTime !== null && !ready && !state.paused && !state.ended) {
+  requestAnimationFrame(frame);
+  if (!state) return;
+  if (previousTime !== null && !state.paused && !state.ended) {
     accumulator += Math.min((time - previousTime) / 1000,CONFIG.maxFrameTime);
     while (accumulator >= CONFIG.fixedStep && !state.ended) {
-      step(state,input,CONFIG.fixedStep);
+      if (state.practice) stepPractice(state,input,CONFIG.fixedStep);
+      else step(state,input,CONFIG.fixedStep);
       accumulator -= CONFIG.fixedStep;
     }
   }
   previousTime = time;
-  paint(); readouts(); requestAnimationFrame(frame);
+  paint(); readouts();
 }
 requestAnimationFrame(frame);

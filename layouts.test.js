@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chooseMission, createMission } from './layouts.js';
+import { CONFIG, fireTether, step } from './physics.js';
+
+test('independent selections reach all sixteen layouts and orientations', () => {
+  const names = new Set();
+  for (let layout = 0; layout < 4; layout++) {
+    for (let turn = 0; turn < 4; turn++) {
+      const draws = [(layout + .5) / 4, (turn + .5) / 4];
+      const choice = chooseMission(() => draws.shift());
+      assert.deepEqual(choice, { layout, turn });
+      names.add(createMission(choice).layoutName);
+    }
+  }
+  assert.equal(names.size, 4);
+});
+
+function spawns(s) {
+  return [
+    [s, CONFIG.shipRadius], [s.station, CONFIG.stationRadius],
+    ...s.astronauts.map(person => [person, CONFIG.astronautRadius]),
+    ...s.debris.map(fragment => [fragment, fragment.radius]),
+  ];
+}
+
+test('quarter-turns preserve positions, velocities and headings, clear of walls and each other', () => {
+  for (let layout = 0; layout < 4; layout++) {
+    const base = createMission({ layout, turn: 0 });
+    for (let turn = 0; turn < 4; turn++) {
+      const rotated = createMission({ layout, turn });
+      const angle = turn * Math.PI / 2;
+      const bodies = spawns(rotated);
+      for (const [i, [entity, radius]] of bodies.entries()) {
+        const [before] = spawns(base)[i];
+        const dx = before.x - base.station.x, dy = before.y - base.station.y;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        assert.ok(Math.abs(entity.x - base.station.x - (dx*c - dy*s)) < 1e-8);
+        assert.ok(Math.abs(entity.y - base.station.y - (dx*s + dy*c)) < 1e-8);
+        if ('vx' in entity) {
+          assert.ok(Math.abs(entity.vx - (before.vx*c - before.vy*s)) < 1e-8);
+          assert.ok(Math.abs(entity.vy - (before.vx*s + before.vy*c)) < 1e-8);
+        }
+        const edge = CONFIG.boundaryInset + radius;
+        assert.ok(entity.x >= edge && entity.x <= CONFIG.width - edge);
+        assert.ok(entity.y >= edge && entity.y <= CONFIG.height - edge);
+        for (const [other, otherRadius] of bodies.slice(i + 1)) {
+          assert.ok(Math.hypot(entity.x-other.x, entity.y-other.y) > radius + otherRadius);
+        }
+      }
+      assert.equal(rotated.heading, base.heading + angle);
+      assert.equal(rotated.station.angle, base.station.angle + angle);
+    }
+  }
+});
+
+test('layout retry restores the entire initial configuration after flight', () => {
+  for (let layout = 0; layout < 4; layout++) {
+    for (let turn = 0; turn < 4; turn++) {
+      const choice = { layout, turn };
+      const state = createMission(choice);
+      const original = structuredClone(state);
+      fireTether(state);
+      for (let i=0; i<120; i++) step(state, { right: true, up: true }, CONFIG.fixedStep);
+      assert.notDeepEqual(state, original);
+      assert.deepEqual(createMission(choice), original);
+    }
+  }
+});
+
+test('the four encounters have their distinct advertised motion', () => {
+  function separation(state, seconds) {
+    const [a,b] = state.astronauts;
+    return Math.hypot(a.x-b.x+(a.vx-b.vx)*seconds, a.y-b.y+(a.vy-b.vy)*seconds);
+  }
+  const [together, apart, crossing, outbound] =
+    Array.from({length: 4}, (_,layout) => createMission({ layout, turn: 0 }));
+  assert.ok(Math.abs(separation(together, 6)-separation(together, 0)) < 2);
+  assert.ok(separation(apart, 6) > separation(apart, 0) + 30);
+  const hazard = crossing.debris[0];
+  const target = crossing.astronauts[0];
+  assert.ok(hazard.x < crossing.x && hazard.x + hazard.vx*6 > target.x);
+  assert.ok(hazard.y > crossing.y && hazard.y < target.y);
+  assert.equal(crossing.x, target.x);
+  const second = outbound.astronauts[1];
+  const dx = second.x - outbound.station.x, dy = second.y - outbound.station.y;
+  assert.ok(Math.hypot(dx+second.vx*6, dy+second.vy*6) > Math.hypot(dx,dy) + 20);
+});

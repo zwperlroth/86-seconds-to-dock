@@ -1,6 +1,6 @@
 # 86 Seconds to Dock
 
-A single timed orbital rescue mission for Rice COMP 101, built with plain HTML, CSS, JavaScript, and Canvas. Bring drifting astronauts through your nose hatch, then return them to the rotating station before oxygen runs out.
+An orbital rescue game for Rice COMP 101, built with plain HTML, CSS, JavaScript, and Canvas. Bring drifting astronauts through your nose hatch, then return them to the rotating station before oxygen runs out.
 
 ## Play locally
 
@@ -12,9 +12,18 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | Up | Thrust along the nose |
 | Space | Fire a rescue tether |
 | P | Pause or resume |
-| R | Reset the mission to standby |
+| R | Retry the same layout and orientation, or repeat practice |
 
-Your first flight input starts the clock. Press Space at the default start to fire at the nearest astronaut. Wait for the seat to fill, then rotate toward the other astronaut. The tether can extend 75 units. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
+The game opens on a printed flight manual. **Launch Mission** starts the oxygen clock immediately. **New Mission** chooses one of four hand-designed layouts and a random quarter turn. Ships, astronauts, debris, velocities, and the docking opening rotate together. **Retry This Layout** restores the same starting state, including full tanks and empty seats.
+
+- **Shared drift** — the astronauts travel together.
+- **Drifting apart** — the astronauts separate as you approach.
+- **Crossing debris** — a fragment crosses the direct route to the crew.
+- **Outbound survivor** — the second astronaut drifts away from the station.
+
+Choose **Practice** for one astronaut, unlimited oxygen, a rotating port, and a clear flight area. The prompts respond to what your ship does. Build a little speed, release thrust to coast, turn against your velocity and thrust to brake, then match drift, latch, and dock. Use **Skip Practice** to launch a timed mission or **Repeat Practice** to start the lesson again.
+
+The tether reaches 75 units. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
 
 The hollow markers show the ship’s and astronauts’ predicted coasting positions three seconds ahead. The amber marker at the striped port shows its predicted position after three seconds of station rotation. Velocity and acceleration headings are measured clockwise from right.
 
@@ -28,4 +37,4 @@ Dock with one survivor for **Rescue** or both for **Full Rescue**. Docking with 
 
 ## Verify
 
-Run `node --test` with Node 18 or newer. Tests cover inertial flight, tether and hull contact, oxygen rates, moving-port docking, hazards, and a full two-person rescue from the default starting state using ordinary flight inputs. Physics runs in fixed 1/120-second steps. Tuning constants are in `physics.js`.
+Run `node --test` with Node 18 or newer. Tests cover inertial flight, tether and hull contact, oxygen rates, moving-port docking, hazards, all sixteen layout/orientation combinations, exact retries, paused state, and full practice and rescue flights using ordinary inputs. Physics runs in fixed 1/120-second steps. Tuning constants are in `physics.js`.

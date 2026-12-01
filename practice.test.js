@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFIG, crewCount, fireTether, oxygenSeconds, togglePause } from './physics.js';
+import { createPractice, stepPractice } from './practice.js';
+
+function fly(s, seconds, input = {}) {
+  for (let i = 0; i < Math.round(seconds / CONFIG.fixedStep); i++) {
+    stepPractice(s, input, CONFIG.fixedStep);
+  }
+}
+
+function flyThroughBrake(s) {
+  fly(s, 0.2, { up: true });
+  assert.equal(s.practice.stage, 'coast');
+  fly(s, 0.2);
+  assert.equal(s.practice.stage, 'brake');
+  fly(s, 1, { left: true });
+  assert.equal(s.practice.stage, 'brake', 'Turning without thrust does not brake');
+  fly(s, 0.2, { up: true });
+  assert.equal(s.practice.stage, 'latch');
+}
+
+test('a pilot flies every practice step with the normal flight, rescue, and docking controls', () => {
+  const s = createPractice();
+  assert.equal(s.astronauts.length, 1);
+  assert.equal(s.debris.length, 0);
+  assert.equal(fireTether(s), false);
+  fly(s, 0.25);
+  assert.equal(s.practice.stage, 'thrust');
+  flyThroughBrake(s);
+  fireTether(s);
+  assert.equal(s.practice.stage, 'latch', 'Firing alone has not caught anyone');
+  fly(s, 0.6);
+  assert.equal(s.astronauts[0].status, 'reeling');
+  assert.equal(s.practice.stage, 'dock');
+  fly(s, 2);
+  assert.equal(crewCount(s), 1);
+  fly(s, 0.16, { up: true });
+  fly(s, 14);
+  assert.equal(s.result, 'Practice complete', s.reason || s.notice);
+  assert.equal(s.practice.stage, 'complete');
+  assert.equal(s.oxygen, CONFIG.oxygenCapacity);
+  assert.equal(oxygenSeconds(s), Infinity);
+});
+
+test('practice pause freezes a mid-shot including port, astronaut, fuel, and lesson; repeat starts clean', () => {
+  const s = createPractice();
+  const first = structuredClone(s);
+  flyThroughBrake(s);
+  fireTether(s);
+  fly(s, 0.1);
+  assert.equal(s.tether.phase, 'extending');
+  assert.ok(s.tether.length > 0);
+  togglePause(s);
+  const frozen = structuredClone(s);
+  fly(s, 10, { up: true, left: true });
+  assert.deepEqual(s, frozen);
+  togglePause(s);
+  fly(s, 0.1);
+  assert.notEqual(s.tether.length, frozen.tether.length);
+  assert.deepEqual(createPractice(), first);
+});
+
+test('practice remains untimed while the station and astronaut continue drifting', () => {
+  const s = createPractice();
+  const first = structuredClone(s);
+  fly(s, 100);
+  assert.ok(!s.ended);
+  assert.notEqual(s.station.angle, first.station.angle);
+  assert.notEqual(s.astronauts[0].x, first.astronauts[0].x);
+  assert.equal(s.oxygen, first.oxygen);
+  assert.equal(s.practice.stage, 'thrust');
+});

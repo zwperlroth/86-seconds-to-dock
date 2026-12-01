@@ -8,11 +8,42 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="console">
+  <main class="manual" id="manual" aria-labelledby="manualTitle">
+    <div class="manual-head">
+      <span class="manual-mark" aria-hidden="true"></span>
+      <strong>Rescue flight manual</strong>
+      <span class="manual-course">Rice · COMP 101</span>
+    </div>
+    <div class="manual-spread">
+      <section class="manual-intro">
+        <h1 id="manualTitle"><span class="numeral">86</span> <span class="title-words">Seconds<br>to Dock</span></h1>
+        <p class="objective">Rescue the drifting astronauts and bring them home. Match their drift, reel them aboard, then enter the striped port nose-first before your oxygen runs out.</p>
+        <div class="manual-actions">
+          <button type="button" id="practice">Practice</button>
+          <button type="button" id="launch">Launch Mission</button>
+        </div>
+      </section>
+      <figure class="drift-plate">
+        <figcaption>Matching drift</figcaption>
+        <canvas id="manualDiagram" width="760" height="342" role="img" aria-label="A ship and an astronaut travel right with equal velocity. Their parallel travel arrows have the same length."></canvas>
+        <p>Equal travel arrows mean the distance between you stays constant.</p>
+      </figure>
+    </div>
+    <section class="manual-controls" aria-labelledby="keysTitle">
+      <h2 id="keysTitle">Flight controls</h2>
+      <ul>
+        <li><kbd>← →</kbd> Rotate</li><li><kbd>↑</kbd> Thrust</li>
+        <li><kbd>Space</kbd> Tether</li><li><kbd>P</kbd> Pause</li><li><kbd>R</kbd> Retry</li>
+      </ul>
+    </section>
+    <aside class="manual-tip"><strong>Braking</strong><span>Point against your travel arrow and thrust to slow down.</span></aside>
+  </main>
+  <main class="console" id="console" hidden>
     <header class="mast">
       <span class="insignia" aria-hidden="true">✦</span>
       <span class="course">Rice COMP 101 <b>/</b> Orbital Rescue</span>
       <span class="rule"></span>
+      <span id="layoutInfo"></span>
       <h1><em>86</em> Seconds to Dock</h1>
     </header>
     <div class="scope">
@@ -36,15 +67,23 @@
             <div><dt>Oxygen</dt><dd id="finalOxygen"></dd></div>
             <div><dt>Fuel</dt><dd id="finalFuel"></dd></div>
           </dl>
-          <div class="buttons"><button id="resume">Resume flight</button><button id="restart">Retry</button></div>
+          <div class="buttons"><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">New Mission</button></div>
         </section>
       </div>
     </div>
+    <div id="tutorial" class="tutorial" role="status" hidden></div>
     <div class="comms"><span id="status">Standby</span><span id="notice" role="status"></span><span class="legend">◌ &nbsp;+3 s coast</span></div>
     <footer aria-label="Keyboard controls">
       <span><kbd>← →</kbd> Rotate</span><span><kbd>↑</kbd> Thrust</span><span><kbd>Space</kbd> Tether</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span>
+      <nav class="flight-actions" aria-label="Mission actions">
+        <button type="button" id="skipPractice" hidden>Skip Practice</button>
+        <button type="button" id="repeatPractice" hidden>Repeat Practice</button>
+        <button type="button" id="newMission">New Mission</button>
+        <button type="button" id="backManual">Flight Manual</button>
+      </nav>
     </footer>
   </main>
+  <script type="module" src="./manual-diagram.js"></script>
   <script type="module" src="./game.js"></script>
 </body>
 </html>
