@@ -21,7 +21,7 @@ export function createState() {
       angularVelocity: CONFIG.stationTurnRate },
     astronauts: [
       { x: 710, y: 300, vx: 2, vy: 0, status: 'free' },
-      { x: 704, y: 262, vx: 0.3, vy: 0.4, status: 'free' },
+      { x: 626, y: 280, vx: 0.3, vy: 0.4, status: 'free' },
     ],
     debris: [
       { x: 222, y: 139, vx: 6, vy: -1.5, radius: 6 },

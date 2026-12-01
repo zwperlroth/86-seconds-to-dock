@@ -116,3 +116,13 @@ test('half the encounter draws put the two suits on opposite sides of the statio
     });
   assert.equal(split.length, 2);
 });
+
+test('every mission starts with at least 75 units of open space between the suits', () => {
+  for (let layout = 0; layout < 4; layout++) {
+    for (let turn = 0; turn < 4; turn++) {
+      const { astronauts: [a, b], layoutName } = createMission({ layout, turn });
+      const gap = Math.hypot(a.x - b.x, a.y - b.y) - 2 * CONFIG.astronautRadius;
+      assert.ok(gap >= 75, `${layoutName} at ${turn * 90}° leaves ${gap} units`);
+    }
+  }
+});

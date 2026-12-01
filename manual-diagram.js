@@ -56,6 +56,88 @@ ctx.fillStyle = cream;
 ctx.font = '11px monospace';
 ctx.fillText('TRAVEL', 208, 35);
 
+// Enlarge the angular lead on this teaching plate so the two port positions
+// remain distinct at manual size. In flight the amber marker uses the real rate.
+function drawDockingDiagram() {
+  const pen = document.querySelector('#dockDiagram').getContext('2d');
+  pen.scale(2, 2);
+  const hub = { x: 77, y: 81 };
+  const rim = 55;
+  const currentAngle = -0.62;
+  const nowX = hub.x + rim * Math.cos(currentAngle);
+  const nowY = hub.y + rim * Math.sin(currentAngle);
+  const futureX = hub.x + rim;
+
+  pen.save();
+  pen.translate(hub.x, hub.y);
+  pen.rotate(currentAngle);
+  pen.scale(rim / 100, rim / 100);
+  drawOrbitalPlate(pen);
+  pen.restore();
+
+  // Show the angular sweep, then the ship's straight coasting path to arrival.
+  pen.lineWidth = 1.5;
+  pen.strokeStyle = orange;
+  pen.setLineDash([2, 3]);
+  pen.beginPath();
+  pen.arc(hub.x, hub.y, rim, currentAngle, 0);
+  pen.stroke();
+  pen.strokeStyle = cream;
+  pen.beginPath();
+  pen.moveTo(270, hub.y);
+  pen.lineTo(futureX, hub.y);
+  pen.stroke();
+  pen.setLineDash([]);
+  // Knock out the rim's engraving beneath the two overlapping markers.
+  pen.fillStyle = '#242a24';
+  pen.beginPath();
+  pen.arc(futureX, hub.y, 9, 0, 2 * Math.PI);
+  pen.fill();
+  for (const [radius, color] of [[8, orange], [4, cream]]) {
+    pen.strokeStyle = color;
+    pen.beginPath();
+    pen.arc(futureX, hub.y, radius, 0, 2 * Math.PI);
+    pen.stroke();
+  }
+
+  pen.save();
+  pen.translate(290, hub.y);
+  pen.rotate(Math.PI);
+  pen.scale(1.8, 1.8);
+  drawCapsule(pen, false);
+  pen.restore();
+
+  pen.strokeStyle = cream;
+  pen.beginPath();
+  pen.moveTo(261, hub.y);
+  pen.lineTo(218, hub.y);
+  pen.lineTo(224, hub.y - 3);
+  pen.moveTo(218, hub.y);
+  pen.lineTo(224, hub.y + 3);
+  pen.stroke();
+  pen.fillStyle = cream;
+  pen.font = 'bold 12px monospace';
+  pen.fillText('NOSE INWARD', 186, hub.y - 12);
+
+  function callout(x, y, endX, endY, text, color) {
+    pen.strokeStyle = color;
+    pen.lineWidth = .85;
+    pen.beginPath();
+    pen.moveTo(x, y);
+    pen.lineTo(endX - 8, endY);
+    pen.lineTo(endX, endY);
+    pen.stroke();
+    pen.fillStyle = color;
+    pen.fillText(text, endX + 5, endY + 4);
+  }
+  callout(nowX + 3, nowY - 3, 161, 28, 'PORT NOW', cream);
+  callout(futureX + 5, hub.y + 8, 163, 110, 'PORT +3 s', orange);
+  pen.fillStyle = '#c1b89c';
+  pen.font = 'italic 11px Georgia, serif';
+  pen.fillText('Port rotation enlarged for clarity.', 168, 136);
+}
+drawDockingDiagram();
+
 // A copperplate-style station engraving is also the cover's mission emblem.
 const seal = document.querySelector('#coverSeal').getContext('2d');
 seal.scale(2, 2);

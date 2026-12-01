@@ -10,7 +10,7 @@ const layouts = [
   {
     name: 'Shared drift',
     ship: body(139, -117, 0, 0), heading: Math.PI / 2, portAngle: -0.3,
-    astronauts: [body(185, 50, 1.5, 2), body(161, 113, 1.5, 1.8)],
+    astronauts: [body(188, 42, 1.5, 2), body(158, 122, 1.5, 1.8)],
     debris: [body(-172, -135, 2, -2, 7), body(-198, 112, 3, 2, 6), body(112, 190, -3, -1, 8)],
   },
   {
@@ -22,7 +22,7 @@ const layouts = [
   {
     name: 'Crossing debris',
     ship: body(159, -110, 0, 0), heading: Math.PI / 2, portAngle: 0.1,
-    astronauts: [body(159, 26, 0, 1), body(164, 100, -0.4, 1.1)],
+    astronauts: [body(159, 26, 0, 1), body(164, 111, -0.4, 1.1)],
     // Reaches the straight approach lane after three seconds.
     debris: [body(123, -66, 12, 0, 9), body(-168, 161, 2, 2, 6), body(-94, -184, -3, 1, 7)],
   },

@@ -7,11 +7,11 @@ import { CONFIG, crewCount, fireTether, step } from './physics.js';
 // of the route. Space is a single press; coast means all arrows are released.
 const routes = [
   [
-    'right:1 thrust:55 coast:550 left:120 thrust:55',
-    'right:60 space coast:276',
-    'right:38 space coast:387',
-    'left:90 thrust:37 coast:238 left:120 thrust:37',
-    'right:49 thrust:22 right:3 coast:923',
+    'right:3 thrust:74 coast:437 left:120 thrust:74',
+    'right:39 space coast:413',
+    'right:47 space coast:327',
+    'left:78 thrust:37 coast:432 left:120 thrust:37',
+    'right:46 thrust:22 right:5 coast:929',
   ],
   [
     'left:6 thrust:48 coast:515 left:120 thrust:48',
