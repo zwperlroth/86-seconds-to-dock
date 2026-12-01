@@ -1,6 +1,6 @@
 # 86 Seconds to Dock
 
-An orbital rescue game for Rice COMP 101, built with plain HTML, CSS, JavaScript, and Canvas. Bring drifting astronauts through your nose hatch, then return them to the rotating station before oxygen runs out.
+An orbital rescue game built with plain HTML, CSS, JavaScript, and Canvas. Bring drifting astronauts through your nose hatch, then return them to the rotating station before oxygen runs out.
 
 ## Play locally
 
