@@ -20,6 +20,9 @@ const BARS = [
 ];
 const RATE = 16000;
 const BEAT = 60 / 96;
+const BAR = 4 * BEAT;
+const SCORE_BARS = 36;
+const CODA_START = 32 * BAR;
 const TAU = 2 * Math.PI;
 // Leave headroom for simultaneous music, motor and rescue cues.
 const OUTPUT_GAIN = 1.65;
@@ -43,10 +46,23 @@ function note(out, start, duration, pitch, gain, harmonic) {
   }
 }
 
+// A pitched drum drops toward its fundamental, leaving room for the warning tick.
+function drum(out, start, gain) {
+  const offset = Math.round(start * RATE);
+  const count = Math.min(.2 * RATE, out.length - offset);
+  for (let i = 0; i < count; i++) {
+    const t = i / RATE;
+    const phase = TAU * (54 * t + .95 * (1 - Math.exp(-42 * t)));
+    out[offset + i] += gain * Math.sin(phase) * Math.min(1, i / 32) * Math.exp(-32 * t);
+  }
+}
+
 function score(ctx) {
-  return samples(ctx, BARS.length * 4 * BEAT, out => {
-    BARS.forEach(([bass, chord, melody], bar) => {
-      const start = bar * 4 * BEAT;
+  return samples(ctx, SCORE_BARS * BAR, out => {
+    for (let bar = 0; bar < SCORE_BARS; bar++) {
+      const coda = bar >= 32;
+      const [bass, chord, melody] = BARS[coda ? 12 + bar % 4 : bar % BARS.length];
+      const start = bar * BAR;
       chord.forEach(pitch => note(out, start, 3.85 * BEAT, pitch, .021, .13));
       note(out, start, .78 * BEAT, bass, .075, .27);
       note(out, start + 1.5 * BEAT, .32 * BEAT, bass + 12, .038, .24);
@@ -57,7 +73,27 @@ function score(ctx) {
         note(out, start + onset, .73 * BEAT, pitch, .054, .16);
         note(out, start + onset + .21, .39 * BEAT, pitch, .011, .07);
       });
-    });
+
+      // The quiet first phrase acquires quarter-, eighth-, then sixteenth-note arpeggios.
+      if (bar < 8) continue;
+      const pulsesPerBeat = bar < 16 ? 1 : bar < 24 ? 2 : 4;
+      const interval = BEAT / pulsesPerBeat;
+      const pattern = [chord[0], chord[2], chord[1], chord[2] + 12];
+      for (let pulse = 0; pulse < 4 * pulsesPerBeat; pulse++) {
+        const pitch = pattern[pulse % pattern.length];
+        note(out, start + pulse * interval, interval * .72, pitch, .049, .43);
+      }
+      if (bar < 16) continue;
+      const drumSpacing = bar < 24 ? 2 : 1;
+      for (let beat = 0; beat < 4; beat += drumSpacing) {
+        drum(out, start + beat * BEAT, .11);
+      }
+      if (coda) {
+        // A high sustained A against the changing chords and a doubled low pulse.
+        note(out, start, 3.9 * BEAT, 81, .032, .18);
+        drum(out, start + 3.5 * BEAT, .08);
+      }
+    }
   });
 }
 
@@ -124,6 +160,7 @@ export function createFlightAudio(makeContext = () => {
   let ctx, master;
   let active = false, timed = false, paused = false, muted = false;
   let music = null, motor = null, musicOffset = 0, musicStart = 0;
+  let missionClock;
   const buffers = new Map();
   const voices = new Set();
 
@@ -145,6 +182,7 @@ export function createFlightAudio(makeContext = () => {
     const source = ctx.createBufferSource();
     source.buffer = buffers.get(name);
     source.loop = loop;
+    if (name === 'score') source.loopStart = CODA_START;
     // A switch click can finish across a screen change or confirm muting the flight mix.
     source.connect(isButton ? ctx.destination : master);
     if (!isButton) voices.add(source);
@@ -156,6 +194,11 @@ export function createFlightAudio(makeContext = () => {
     return source;
   }
   function startScore() {
+    if (missionClock) musicOffset = missionClock();
+    const duration = SCORE_BARS * BAR;
+    if (musicOffset >= duration) {
+      musicOffset = CODA_START + (musicOffset - CODA_START) % (duration - CODA_START);
+    }
     music = play('score', true, musicOffset);
     if (music) musicStart = ctx.currentTime;
   }
@@ -198,10 +241,11 @@ export function createFlightAudio(makeContext = () => {
       if (muted) return 'muted';
       return ctx?.state === 'running' ? 'running' : 'blocked';
     },
-    begin(isTimed) {
+    begin(isTimed, elapsedSeconds) {
       clearVoices();
       active = true;
       timed = isTimed;
+      missionClock = elapsedSeconds;
       paused = false;
       musicOffset = 0;
       enable();
@@ -210,7 +254,7 @@ export function createFlightAudio(makeContext = () => {
       if (!active || paused === next) return;
       paused = next;
       if (paused) {
-        if (music) musicOffset = (musicOffset + ctx.currentTime - musicStart) % music.buffer.duration;
+        if (music) musicOffset += ctx.currentTime - musicStart;
         clearVoices();
       } else {
         enable();
@@ -218,6 +262,7 @@ export function createFlightAudio(makeContext = () => {
     },
     stop() {
       active = false;
+      missionClock = null;
       clearVoices();
       musicOffset = 0;
     },

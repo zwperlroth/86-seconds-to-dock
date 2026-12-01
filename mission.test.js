@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CONFIG, createState, crewCount, fireTether, oxygenRate, oxygenSeconds,
+  CONFIG, createState, crewCount, fireTether, oxygenSeconds,
   portPosition, step,
 } from './physics.js';
 
@@ -29,21 +29,23 @@ function stationApproach({ passengers = 1, offset = 0, heading = Math.PI, speed 
   return state;
 }
 
-test('full tank reads 86 seconds; onboard crew immediately change the survival estimate', () => {
+test('oxygen lasts exactly 86 active seconds, including time with one and two aboard', () => {
   const state = createState();
+  state.debris = [];
   near(oxygenSeconds(state), 86);
-  near(oxygenRate(state), 1);
-  state.oxygen = 46;
-  near(oxygenSeconds(state), 46);
+  fly(state, 40);
   state.astronauts[0].status = 'boarded';
-  near(oxygenSeconds(state), 40);
-  near(oxygenRate(state), 1.15);
-  fly(state, 1);
-  near(state.oxygen, 44.85);
+  near(oxygenSeconds(state), 46);
+  fly(state, 20);
   state.astronauts[1].status = 'boarded';
-  near(oxygenRate(state), 1.30);
-  fly(state, 1);
-  near(state.oxygen, 43.55);
+  near(oxygenSeconds(state), 26);
+  fly(state, 26 - dt);
+  assert.equal(state.ended, false);
+  near(oxygenSeconds(state), dt);
+  step(state, {}, dt);
+  assert.equal(state.reason, 'Oxygen depleted');
+  near(state.elapsed, 86);
+  near(oxygenSeconds(state), 0);
 });
 
 test('a moving port reaches its predicted position after three seconds', () => {

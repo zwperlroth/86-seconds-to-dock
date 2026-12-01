@@ -49,19 +49,23 @@ test('title uses no audio device and practice produces only the requested effect
   assert.equal(live().length, 0);
 });
 
-test('mission score loops for sixteen four-beat bars, resumes in phase, and restarts on retry', () => {
+test('mission score builds across 86 seconds, resumes in phase and only loops its coda', () => {
   const { ctx, live } = clock();
   const audio = createFlightAudio(() => ctx);
   audio.begin(true);
   const song = live()[0];
   assert.ok(song.loop);
-  assert.equal(song.buffer.duration, 16 * 4 * 60 / 96);
+  assert.equal(song.buffer.duration, 90);
+  assert.equal(song.loopStart, 80);
   const pcm = song.buffer.getChannelData(0);
-  const barLength = pcm.length / 16;
-  for (let i = 0; i < 16; i++) {
+  const barLength = pcm.length / 36;
+  for (let i = 0; i < 36; i++) {
     assert.ok(pcm.subarray(i * barLength, (i + 1) * barLength).some(v => Math.abs(v) > .05));
   }
   assert.ok(pcm.every(v => Number.isFinite(v) && Math.abs(v) <= 1));
+  // Both passages use the same four chords. The coda layers an insistent pulse over them.
+  const energy = part => part.reduce((sum, sample) => sum + sample ** 2, 0) / part.length;
+  assert.ok(energy(pcm.subarray(32 * barLength)) > energy(pcm.subarray(12 * barLength, 16 * barLength)));
   assert.equal(pcm[0], 0); assert.equal(pcm.at(-1), 0);
   audio.warning(); audio.engine(true);
   assert.equal(live().length, 3);
@@ -70,10 +74,13 @@ test('mission score loops for sixteen four-beat bars, resumes in phase, and rest
   assert.equal(live().length, 0);
   ctx.currentTime = 52;
   audio.setPaused(false);
-  assert.equal(live()[0].offset, 3.75);
+  assert.equal(live()[0].offset, 43.75);
   ctx.currentTime += 4.25;
   audio.setPaused(true); audio.setPaused(false);
-  assert.equal(live()[0].offset, 8);
+  assert.equal(live()[0].offset, 48);
+  ctx.currentTime += 46;
+  audio.setPaused(true); audio.setPaused(false);
+  assert.equal(live()[0].offset, 84, 'even a late audio clock loops the urgent ending');
   audio.begin(true);
   assert.equal(live().length, 1);
   assert.equal(live()[0].offset, 0);
@@ -87,12 +94,13 @@ test('a missing audio device leaves game transitions available', () => {
   audio.setPaused(true); audio.setPaused(false); audio.setMuted(false); audio.stop();
 });
 
-test('a rejected launch can be unlocked by the sound button and resumes a single score', async () => {
+test('a rejected launch unlocks at the current mission time with a single score', async () => {
   const { ctx, live } = clock();
   ctx.state = 'suspended';
   ctx.resume = async () => { throw new Error('Playback needs a gesture'); };
   const audio = createFlightAudio(() => ctx);
-  audio.begin(true);
+  let elapsed = 0;
+  audio.begin(true, () => elapsed);
   await Promise.resolve();
   assert.equal(audio.outputState(), 'blocked');
   audio.engine(true);
@@ -100,11 +108,13 @@ test('a rejected launch can be unlocked by the sound button and resumes a single
   assert.equal(live().length, 0);
 
   ctx.resume = async () => { ctx.state = 'running'; ctx.onstatechange(); };
+  elapsed = 70;
   audio.setMuted(false);
   await Promise.resolve();
   assert.equal(audio.outputState(), 'running');
   assert.equal(live().length, 1);
-  assert.equal(live()[0].buffer.duration, 40);
+  assert.equal(live()[0].buffer.duration, 90);
+  assert.equal(live()[0].offset, 70);
   audio.enable();
   assert.equal(live().length, 1);
   audio.latch();

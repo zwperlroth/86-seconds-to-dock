@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -22,7 +22,7 @@
       <canvas class="cover-seal" id="coverSeal" width="620" height="520" aria-hidden="true"></canvas>
     </div>
     <div class="manual-actions">
-      <button type="button" id="practice">Practice</button>
+      <button type="button" id="practice">TUTORIAL</button>
       <button type="button" id="launch">Launch Mission</button>
     </div>
     <dialog class="field-book" id="fieldBook" aria-labelledby="bookTitle">
@@ -39,7 +39,7 @@
             <canvas id="manualDiagram" width="760" height="342" role="img" aria-label="A ship and an astronaut travel right with equal velocity. Their parallel travel arrows have the same length."></canvas>
             <p>Equal travel arrows keep the distance between you constant.</p>
           </figure>
-          <p>The dotted tracks end at hollow markers showing where you and the suits will coast in three seconds.</p>
+          <p>The tip of your travel arrow shows where you’ll coast in three seconds. Each suit’s dotted track shows its drift over the same time.</p>
           <aside class="manual-tip"><strong>Braking</strong> Point against your travel arrow and thrust to slow down.</aside>
         </section>
         <section class="leaf" aria-labelledby="rescueSection">
@@ -50,11 +50,11 @@
           <figure class="drift-plate">
             <figcaption>Lead the rotating port</figcaption>
             <canvas id="dockDiagram" width="760" height="298" role="img" aria-label="The striped port is rotating clockwise to the hollow amber ring. The ship’s dotted coast path ends at that ring, and its nose points through the future opening toward the station center. Rotation is enlarged for clarity."></canvas>
-            <p>Three seconds out, align your hollow coast marker with the amber ring. Point your nose through the opening toward the station center.</p>
+            <p>Three seconds out, line up the tip of your travel arrow with the amber ring. Point your nose through the opening toward the station center.</p>
           </figure>
           <p>Brake early. Keep the full hull between the stripes, the nose within 25° of straight inward, and your speed at or below 18 u/s relative to the port.</p>
           <h4>Watch your reserves</h4>
-          <p>Oxygen starts at 86 units and drains faster with each passenger. Thrust uses fuel. Avoid debris, hard impacts and the flight boundary. Dock with one astronaut for <b>Rescue</b> or both for <b>Full Rescue</b>.</p>
+          <p>Every mission has 86 seconds of oxygen. The clock flashes red in the final ten seconds. Your fuel tank gives you 12.5 seconds of thrust, so coast between burns. Avoid debris, hard impacts and the flight boundary. Dock with one astronaut for <b>Rescue</b> or both for <b>Full Rescue</b>.</p>
           <p class="quick-keys"><kbd>P</kbd> Pause or resume <span>·</span> <kbd>R</kbd> Retry this layout</p>
         </section>
       </div>
@@ -73,12 +73,18 @@
       <dl>
         <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
         <div><dt>Acceleration</dt><dd id="acceleration">0 u/s²</dd></div>
-        <div><dt>Oxygen</dt><dd><span id="oxygen">100%</span> <small>/</small> <span id="remaining">86 s</span></dd></div>
+        <div><dt>Oxygen</dt><dd id="oxygen">100%</dd></div>
         <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
       </dl>
       <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
+      <div id="missionClock" class="mission-clock" role="timer" aria-label="Time left">
+        <span>Time left</span><strong id="remaining">1:26</strong>
+      </div>
     </section>
-    <div id="tutorial" class="tutorial" role="status" hidden></div>
+    <section id="tutorial" class="tutorial" role="status" aria-label="Tutorial guidance" hidden>
+      <div class="lesson-copy"><strong id="lessonTitle"></strong><p id="lessonText"></p></div>
+      <div id="lessonKeys" class="lesson-keys" aria-hidden="true"></div>
+    </section>
     <div class="scope">
       <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the two drifting astronauts and dock at the striped opening."></canvas>
       <div class="overlay" id="overlay" hidden>
@@ -99,19 +105,19 @@
       <span>Relative speed <b id="portSpeed"></b></span>
       <span id="portCue"></span>
     </div>
-    <div class="comms"><span id="status">Standby</span><span id="notice" role="status"></span><span class="legend">◌ &nbsp;+3 s coast</span></div>
+    <div class="comms"><span id="status">Standby</span><span id="notice" role="status"></span><span class="legend">↗ &nbsp;+3 s coast</span></div>
     <footer aria-label="Keyboard controls">
       <span><kbd>← →</kbd> Rotate</span><span><kbd>↑</kbd> Thrust</span><span><kbd>Space</kbd> Tether</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span>
       <nav class="flight-actions" aria-label="Mission actions">
-        <button type="button" id="skipPractice" hidden>Skip Practice</button>
-        <button type="button" id="repeatPractice" hidden>Repeat Practice</button>
+        <button type="button" id="skipPractice" hidden>Skip Tutorial</button>
+        <button type="button" id="repeatPractice" hidden>Repeat Tutorial</button>
         <button type="button" id="newMission">New Mission</button>
         <button type="button" id="soundToggle" aria-pressed="true">Sound on</button>
         <button type="button" id="backManual">Flight Manual</button>
       </nav>
     </footer>
   </main>
-  <script type="module" src="./manual-diagram.js"></script>
-  <script type="module" src="./game.js?v=2"></script>
+  <script type="module" src="./manual-diagram.js?v=3"></script>
+  <script type="module" src="./game.js?v=3"></script>
 </body>
 </html>

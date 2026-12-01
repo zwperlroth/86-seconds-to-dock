@@ -1,4 +1,4 @@
-import { CONFIG } from './physics.js';
+import { CONFIG } from './physics.js?v=3';
 
 // Vector artwork in local world coordinates. The caller places and rotates each piece.
 const ink = '#28241e';
@@ -305,27 +305,59 @@ export function drawCapsule(ctx, thrusting, frameIndex = 0) {
   ctx.restore();
 }
 
-export function drawSuit(ctx, dead) {
+function suitArm(ctx, side, shoulder, elbow, cloth) {
   ctx.save();
-  ctx.rotate(dead ? 1.05 : -.3);
-  ctx.scale(CONFIG.astronautRadius/5, CONFIG.astronautRadius/5);
+  ctx.scale(side, 1);
+  ctx.translate(1.85, -.95);
+  ctx.rotate(shoulder);
+  plate(ctx, [[-.4,-.8],[1.6,-.65],[1.9,.58],[0,.8]], cloth);
+  ctx.translate(1.65, 0);
+  ctx.rotate(elbow);
+  plate(ctx, [[-.35,-.57],[1.72,-.48],[1.82,.48],[-.2,.61]], cloth);
+  panel(ctx, 1.08, -.51, .5, 1.02, ivory);
+  disc(ctx, 1.99, -.06, .57, highlight);
+  ctx.restore();
+}
+
+function suitLeg(ctx, side, hip, knee, cloth) {
+  ctx.save();
+  ctx.scale(side, 1);
+  ctx.translate(1.04, 1.85);
+  ctx.rotate(hip);
+  plate(ctx, [[-.82,-.32],[.85,-.32],[.73,1.65],[-.59,1.75]], cloth);
+  ctx.translate(0, 1.6);
+  ctx.rotate(knee);
+  plate(ctx, [[-.62,-.24],[.65,-.18],[.59,1.72],[-.61,1.83]], cloth);
+  plate(ctx, [[-.64,1.25],[.63,1.21],[1.02,1.64],[.87,2.14],[-.72,2.15]], ivory);
+  ctx.restore();
+}
+
+export function drawSuit(ctx, dead, elapsed = 0, index = 0) {
+  // Art is drawn in a seven-unit radius; the joint angles stay inside the pickup disk.
+  const phase = dead ? 0 : elapsed * 3.8 + index * 2.2;
   const cloth = dead ? shadow : '#ff8c32';
-  ctx.strokeStyle = ink;
+  ctx.save();
+  ctx.scale(CONFIG.astronautRadius / 7, CONFIG.astronautRadius / 7);
+  ctx.rotate(dead ? 1.05 : -.26 + .12 * Math.sin(phase * .5));
   ctx.lineJoin = 'round';
-  ctx.lineWidth = .46;
-  // Glove, helmet crown and heel define the five-unit pickup envelope.
-  panel(ctx, -2.6, -.95, 1.4, 3.3, ivory);
-  plate(ctx, [[-1.7,1.3],[-.2,1.8],[-1.1,3.5],[-2.55,3.95],[-3.1,3.3],[-2.1,2.55]], cloth);
-  plate(ctx, [[.1,1.6],[1.3,1.2],[2.45,2.55],[2.25,3.9],[1,4.38],[.65,3.74],[1.22,3.15]], cloth);
-  plate(ctx, [[-1.9,-.8],[.57,-1.12],[1.67,-.3],[1.62,1.9],[.3,2.65],[-1.6,2.2]], cloth);
-  plate(ctx, [[1.1,-.58],[2.25,-.2],[3.1,-1.03],[3.97,-.75],[3.95,-.07],[2.46,1.19],[1.47,.88]], cloth);
-  disc(ctx, 4.14, -.75, .49, highlight);
-  panel(ctx, -1.18,.12,1.42,.84,ivory);
-  ctx.lineWidth = .4;
-  disc(ctx, -.04, -2.53, 2.13, highlight);
-  plate(ctx, [[-.97,-3.5],[.89,-3.72],[1.72,-2.9],[1.51,-1.95],[.65,-1.54],[-.8,-1.89]], '#30332e');
-  ctx.strokeStyle = shadow;
-  wire(ctx, -.59,-3.1,.48,-3.23);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = .49;
+  for (const side of [-1, 1]) {
+    const swing = Math.sin(phase + side * 1.3);
+    const curl = Math.cos(phase + side * .7);
+    suitArm(ctx, side, dead ? .75 : -.2 + .65 * swing, dead ? .35 : -.45 + .85 * curl, cloth);
+    suitLeg(ctx, side, dead ? -.12 : -.32 - .39 * swing, dead ? .2 : .35 + .55 * curl, cloth);
+  }
+  panel(ctx, -2.67, -1.42, 1.8, 3.55, shadow); // life-support pack
+  plate(ctx, [[-2.16,-1.5],[1.92,-1.63],[2.28,-.62],[1.64,2.4],[-1.67,2.51],[-2.31,.28]], cloth);
+  panel(ctx, -1.22, -.39, 2.25, 1.06, ivory);
+  ctx.fillStyle = ink;
+  ctx.fillRect(-.81, -.06, .72, .36);
+  wire(ctx, -1.7, 1.64, 1.55, 1.48);
+  disc(ctx, -.05, -3.72, 2.63, highlight);
+  plate(ctx, [[-1.52,-4.67],[.86,-5.12],[1.93,-4.29],[1.67,-3.1],[.55,-2.6],[-1.14,-2.96]], '#30332e');
+  ctx.strokeStyle = ivory;
+  wire(ctx, -.97, -4.4, .26, -4.63);
   ctx.restore();
 }
 

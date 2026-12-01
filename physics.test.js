@@ -28,10 +28,25 @@ test('boundary ends and freezes run; fresh state resets everything',()=>{
  const fresh=createState(); assert.equal(fresh.ended,false); assert.equal(fresh.paused,false); near(fresh.oxygen,86); near(fresh.fuel,100); assert.equal(fresh.astronauts.length,2);
 });
 test('fuel is consumed only during thrust and depleted tank cannot accelerate',()=>{
- const s=flightState(); s.fuel=0.01; step(s,{up:true},1/120); near(s.fuel,0); near(s.vx,0.13);
+ const s=flightState(); s.fuel=0.01; step(s,{up:true},1/120); near(s.fuel,0); near(s.vx,CONFIG.thrust * .01 / CONFIG.fuelBurnRate);
  const vx=s.vx; advance(s,{up:true},0.5); near(s.vx,vx); near(s.ax,0);
 });
 test('fixed timestep produces equal results at 30, 60, and 144 render FPS',()=>{
  function simulate(fps){const s=flightState();let accumulator=0;for(let i=0;i<fps*2;i++){accumulator+=1/fps;while(accumulator+1e-12>=CONFIG.fixedStep){step(s,{up:true,right:true},CONFIG.fixedStep);accumulator-=CONFIG.fixedStep;}}return s;}
  assert.deepEqual(simulate(30),simulate(60));assert.deepEqual(simulate(60),simulate(144));
+});
+
+test('a full mission tank supplies 12.5 seconds of thrust while the tutorial tank stays full', () => {
+  for (const tutorial of [false, true]) {
+    const s = flightState();
+    if (tutorial) s.practice = { stage: 'thrust' };
+    advance(s, {up: true, right: true}, 12.5);
+    assert.equal(s.ended, false);
+    near(s.fuel, tutorial ? CONFIG.fuelCapacity : 0);
+    near(s.oxygen, tutorial ? 86 : 73.5);
+    const speed = Math.hypot(s.vx, s.vy);
+    advance(s, {up: true}, .2);
+    if (tutorial) assert.ok(Math.hypot(s.vx, s.vy) > speed);
+    else near(Math.hypot(s.vx, s.vy), speed);
+  }
 });

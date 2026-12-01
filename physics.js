@@ -3,20 +3,20 @@ const shipRadius = 10;
 const noseOffset = 15;
 export const CONFIG = Object.freeze({
   width: 1000, height: 600, boundaryInset: 24, shipRadius, noseOffset,
-  astronautRadius: 5, tetherRange: 3 * (shipRadius + noseOffset),
+  astronautRadius: 7, tetherRange: 3 * (shipRadius + noseOffset),
   tetherSpeed: 120, retractSpeed: 160, reelSpeed: 24,
   latchSpeed: 18, fatalHullSpeed: 26, predictionSeconds: 3,
-  oxygenCapacity: 86, baseOxygenRate: 1, passengerOxygenRate: 0.15,
+  oxygenCapacity: 86, oxygenWarningSeconds: 10,
   stationRadius: 100, stationTurnRate: 0.014, portHalfWidth: 18,
   dockAngle: 25 * Math.PI / 180, dockSpeed: 18, bumpSpeed: 7,
-  thrust: 65, turnRate: Math.PI, fuelCapacity: 100, fuelBurnRate: 5,
+  thrust: 65, turnRate: Math.PI, fuelCapacity: 100, fuelBurnRate: 8,
   fixedStep: 1 / 120, maxFrameTime: 0.25,
 });
 export function createState() {
   return {
     x: 670, y: 300, vx: 0, vy: 0, ax: 0, ay: 0, heading: 0,
     fuel: CONFIG.fuelCapacity, oxygen: CONFIG.oxygenCapacity,
-    paused: false, ended: false, notice: '', reason: '', result: '',
+    elapsed: 0, paused: false, ended: false, notice: '', reason: '', result: '',
     station: { x: CONFIG.width / 2, y: CONFIG.height / 2, angle: -0.18,
       angularVelocity: CONFIG.stationTurnRate },
     astronauts: [
@@ -36,13 +36,8 @@ export function crewCount(state) {
   return state.astronauts.filter(person => person.status === 'boarded').length;
 }
 
-export function oxygenRate(state) {
-  if (state.practice) return 0;
-  return CONFIG.baseOxygenRate + CONFIG.passengerOxygenRate * crewCount(state);
-}
-
 export function oxygenSeconds(state) {
-  return state.oxygen / oxygenRate(state);
+  return state.practice ? Infinity : state.oxygen;
 }
 
 export function portPosition(state, seconds = 0) {
@@ -70,10 +65,7 @@ export function togglePause(state) {
 }
 export function step(state, input, dt) {
   if (state.paused || state.ended) return;
-  // A boarding event splits this tick into time before and after arrival.
-  const oldRate = oxygenRate(state);
-  const boardTime = state.tether.phase === 'reeling'
-    ? Math.min(dt, state.tether.length / CONFIG.reelSpeed) : dt;
+  state.elapsed += dt;
   const oldShip = { x: state.x, y: state.y };
   const oldTip = tetherTip(state);
   state.heading = (state.heading + ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * CONFIG.turnRate * dt) % (Math.PI * 2);
@@ -84,11 +76,11 @@ export function step(state, input, dt) {
   state.y += state.vy * dt + ay * burnTime * (dt - burnTime / 2);
   state.vx += ax * burnTime;
   state.vy += ay * burnTime;
-  state.fuel = Math.max(0, state.fuel - CONFIG.fuelBurnRate * burnTime);
+  if (!state.practice) state.fuel = Math.max(0, state.fuel - CONFIG.fuelBurnRate * burnTime);
   Object.assign(state, acceleration(state, input));
   advanceRescue(state, oldShip, oldTip, dt);
   state.station.angle += state.station.angularVelocity * dt;
-  state.oxygen = Math.max(0, state.oxygen - oldRate * boardTime - oxygenRate(state) * (dt - boardTime));
+  if (!state.practice) state.oxygen = Math.max(0, state.oxygen - dt);
   if (state.oxygen < 1e-9) {
     state.oxygen = 0;
     endMission(state, 'Oxygen depleted');

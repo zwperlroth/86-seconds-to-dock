@@ -42,6 +42,17 @@ dt { text-transform: uppercase; font-size: .85em; color: var(--muted); }
 dd { margin: 0; white-space: nowrap; }
 small { color: var(--edge); }
 .crew { display: flex; align-items: center; gap: .65em; padding: .38em .65em; width: fit-content; font-size: .93em; }
+.mission-clock {
+  display: flex; align-items: center; gap: .65em; margin-left: auto; padding: .25em .85em;
+  border-left: 1px solid var(--edge); background: #1e211b; color: var(--cream);
+}
+.mission-clock span { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; }
+.mission-clock strong { font-size: clamp(20px, 2.2vw, 32px); line-height: 1; }
+.mission-clock.low { color: var(--amber); }
+.mission-clock.critical { color: #ff897c; background: #331b19; }
+.mission-clock.pulsing { animation: clock-warning 1s ease-in-out infinite alternate; }
+@keyframes clock-warning { to { color: #fff1de; background-color: #842c26; } }
+@media (prefers-reduced-motion: reduce) { .mission-clock.pulsing { animation: none; } }
 .seats { display: flex; gap: 3px; }
 .seats i { width: .84em; height: .55em; margin-top: .4em; border: 1px solid; border-radius: .4em .4em 0 0; position: relative; color: var(--muted); }
 .seats i::before { content: ''; position: absolute; bottom: 100%; left: 15%; width: .36em; height: .36em; border: 1px solid; border-radius: 50%; }
@@ -145,7 +156,17 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 .quick-keys span { padding: 0 .25em; }
 #flight:focus, #flight:focus-visible { outline: none; }
 #layoutInfo { font-size: .75rem; color: var(--muted); }
-.tutorial { margin: 6px 8px; padding: 8px 12px; border: 2px solid #e06655; color: var(--cream); background: #251b18; font-size: .95rem; line-height: 1.4; }
+.tutorial { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 6px 8px; padding: 8px 12px; border: 2px solid #e06655; color: var(--cream); background: #251b18; font-size: .95rem; line-height: 1.4; }
+.lesson-copy strong { color: #f5bb83; font: bold .8rem/1.3 "Courier New", monospace; letter-spacing: .04em; text-transform: uppercase; }
+.lesson-copy p { margin: 2px 0 0; }
+.lesson-keys { display: flex; flex: none; gap: .85em; align-items: flex-start; }
+.lesson-keys span { display: grid; justify-items: center; gap: .35em; color: var(--muted); font-size: .7rem; white-space: nowrap; }
+.lesson-keys kbd { min-width: 2em; padding: .25em .55em; text-align: center; color: var(--cream); background: #191916; box-shadow: 0 2px var(--edge); font-weight: bold; font-size: .9rem; }
+@media (max-width: 650px) {
+  .tutorial { flex-direction: column; align-items: flex-start; }
+  .lesson-keys span { display: flex; align-items: center; }
+}
+
 .flight-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .flight-actions button { color: var(--cream); background: transparent; border-color: var(--edge); padding: 3px 8px; font-size: .8rem; }
 .flight-actions button:hover { color: var(--ink); background: var(--cream); }

@@ -1,4 +1,4 @@
-import { createState } from './physics.js';
+import { createState } from './physics.js?v=3';
 
 // Spawn coordinates are offsets from the station. Keep each offset within the
 // short side of the arena so the same geometry also fits after a quarter-turn.
@@ -9,8 +9,8 @@ function body(x, y, vx, vy, radius) {
 const layouts = [
   {
     name: 'Shared drift',
-    ship: body(139, -117, 0, 0), heading: Math.PI / 2, portAngle: -0.3,
-    astronauts: [body(188, 42, 1.5, 2), body(158, 122, 1.5, 1.8)],
+    ship: body(40, -170, 0, 0), heading: Math.PI / 2, portAngle: -0.3,
+    astronauts: [body(180, -148, 1.5, 2), body(158, 122, 1.5, 1.8)],
     debris: [body(-172, -135, 2, -2, 7), body(-198, 112, 3, 2, 6), body(112, 190, -3, -1, 8)],
   },
   {
@@ -22,7 +22,7 @@ const layouts = [
   {
     name: 'Crossing debris',
     ship: body(159, -110, 0, 0), heading: Math.PI / 2, portAngle: 0.1,
-    astronauts: [body(159, 26, 0, 1), body(164, 111, -0.4, 1.1)],
+    astronauts: [body(159, 26, 0, 1), body(-110, 160, -0.4, 1.1)],
     // Reaches the straight approach lane after three seconds.
     debris: [body(123, -66, 12, 0, 9), body(-168, 161, 2, 2, 6), body(-94, -184, -3, 1, 7)],
   },

@@ -1,4 +1,4 @@
-import { CONFIG, createState, step } from './physics.js';
+import { CONFIG, createState, step } from './physics.js?v=3';
 
 // Small speeds let the pilot turn around and see the effect well before reaching an edge.
 const firstBurnSpeed = 5;
@@ -15,24 +15,54 @@ export function createPractice() {
   return state;
 }
 
-export function practicePrompt(state) {
-  switch (state.practice.stage) {
-    case 'thrust': return 'Tap ↑ to build a little speed.';
-    case 'coast': return 'Release ↑ and watch the ship coast.';
-    case 'brake': return 'Release ↑. Turn until the nose points against the travel arrow, then tap ↑ and watch speed fall.';
-    case 'latch': {
-      const suit = state.astronauts[0];
-      const gap = Math.hypot(suit.x - state.x, suit.y - state.y);
-      if (gap > CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius) {
-        return 'Coast toward the astronaut. Use a short burn to close the gap.';
-      }
-      return 'Match the astronaut’s drift, point the nose at the suit, and tap Space.';
-    }
-    case 'dock': return state.astronauts[0].status === 'reeling'
-      ? 'Latched. Let the tether reel the astronaut aboard.'
-      : 'Enter the striped port nose-first, below 18 u/s relative to the port.';
-    case 'complete': return 'Astronaut returned. Ready for a timed mission.';
-  }
+const lessons = {
+  thrust: {
+    title: '1 / 5 · Make a short burn', keys: [['↑', 'Hold briefly']],
+    text: 'You fly the ivory ship. Hold ↑ until it starts moving in the direction of its nose.',
+  },
+  coast: {
+    title: '2 / 5 · Coast', keys: [['↑', 'Release']],
+    text: 'Let go of ↑. Watch the travel arrow. The ship keeps moving even with the engine off.',
+  },
+  brake: {
+    title: '3 / 5 · Brake', keys: [['← / →', 'Turn'], ['↑', 'Short burn']],
+    text: 'Release ↑. Hold either turn key until the nose points opposite your travel arrow. Tap ↑ to shorten the arrow and slow down.',
+  },
+  approach: {
+    title: '4 / 5 · Approach the astronaut', keys: [['← / →', 'Aim'], ['↑', 'Short burn']],
+    text: 'Turn toward the orange suit. Give a short burst, then coast closer. The tether reaches three ship lengths beyond your nose.',
+  },
+  match: {
+    title: '4 / 5 · Match the drift', keys: [['← / →', 'Turn'], ['↑', 'Brake']],
+    text: 'You are closing too fast to latch. Point against your travel arrow and tap ↑ until you drift alongside the suit.',
+  },
+  latch: {
+    title: '4 / 5 · Fire the tether', keys: [['← / →', 'Aim'], ['Space', 'Tap once']],
+    text: 'Point the nose at the drifting suit and tap Space. The tip must touch it. If the shot misses, wait for the tether to retract and try again.',
+  },
+  reel: {
+    title: '4 / 5 · Bring the astronaut aboard', keys: [['↑', 'Released']],
+    text: 'Coast while the tether reels in. Watch the seat icon fill as the astronaut reaches the nose hatch.',
+  },
+  dock: {
+    title: '5 / 5 · Dock nose-first', keys: [['← / →', 'Aim inward'], ['↑', 'Small taps']],
+    text: `Aim your travel arrow at the port’s amber three-second ring. Point your nose toward the station center and coast between the stripes at ${CONFIG.dockSpeed} u/s or less relative to the port.`,
+  },
+  complete: {
+    title: 'Tutorial complete', keys: [],
+    text: 'Your astronaut is home. Launch a mission to rescue two before oxygen runs out.',
+  },
+};
+
+export function tutorialGuide(state) {
+  const stage = state.practice.stage;
+  const suit = state.astronauts[0];
+  if (stage === 'dock' && suit.status === 'reeling') return lessons.reel;
+  if (stage !== 'latch') return lessons[stage];
+  const gap = Math.hypot(suit.x - state.x, suit.y - state.y);
+  if (gap > CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius) return lessons.approach;
+  const relativeSpeed = Math.hypot(suit.vx - state.vx, suit.vy - state.vy);
+  return relativeSpeed > CONFIG.latchSpeed ? lessons.match : lessons.latch;
 }
 
 export function stepPractice(state, input, dt) {
@@ -45,7 +75,7 @@ export function stepPractice(state, input, dt) {
   if (state.ended) {
     if (state.result === 'Rescue') {
       lesson.stage = 'complete';
-      state.result = 'Practice complete';
+      state.result = 'Tutorial complete';
     }
     return;
   }

@@ -7,11 +7,12 @@ import { CONFIG, crewCount, fireTether, step } from './physics.js';
 // of the route. Space is a single press; coast means all arrows are released.
 const routes = [
   [
-    'right:3 thrust:74 coast:437 left:120 thrust:74',
-    'right:39 space coast:413',
-    'right:47 space coast:327',
-    'left:78 thrust:37 coast:432 left:120 thrust:37',
-    'right:46 thrust:22 right:5 coast:929',
+    'left:43 thrust:79 coast:241 left:120 thrust:79',
+    'right:50 space coast:120',
+    'right:112 thrust:79 coast:405 left:120 thrust:79',
+    'left:110 space coast:117',
+    'right:99 thrust:37 coast:540 left:120 thrust:37',
+    'right:69 thrust:24 right:6 coast:910',
   ],
   [
     'left:6 thrust:48 coast:515 left:120 thrust:48',
@@ -22,11 +23,13 @@ const routes = [
     'right:80 thrust:22 right:7 coast:955',
   ],
   [
-    // Pass to one side of the crossing fragment, then brake for both pickups.
-    'left:5 thrust:59 coast:434 left:120 thrust:59',
-    'left:102 space coast:259',
-    'right:72 space coast:67',
-    'left:16 thrust:30 right:4 coast:1008',
+    // Pass east of the crossing debris, then swing south of the station for suit two.
+    'left:8 thrust:55 coast:487 left:120 thrust:55',
+    'left:34 space coast:138',
+    'left:33 thrust:55 coast:1093 left:120 thrust:55',
+    'right:117 left:1 space coast:43',
+    'left:117 thrust:37 coast:1344 left:120 thrust:37',
+    'right:26 thrust:26 right:15 coast:817',
   ],
   [
     'left:12 thrust:55 coast:593 left:120 thrust:55',

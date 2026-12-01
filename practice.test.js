@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, crewCount, fireTether, oxygenSeconds, togglePause } from './physics.js';
-import { createPractice, stepPractice } from './practice.js';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js';
 
 function fly(s, seconds, input = {}) {
   for (let i = 0; i < Math.round(seconds / CONFIG.fixedStep); i++) {
@@ -39,9 +39,10 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   fly(s, 4);
   assert.equal(crewCount(s), 1);
   fly(s, 14);
-  assert.equal(s.result, 'Practice complete', s.reason || s.notice);
+  assert.equal(s.result, 'Tutorial complete', s.reason || s.notice);
   assert.equal(s.practice.stage, 'complete');
   assert.equal(s.oxygen, CONFIG.oxygenCapacity);
+  assert.equal(s.fuel, CONFIG.fuelCapacity);
   assert.equal(oxygenSeconds(s), Infinity);
 });
 
@@ -100,4 +101,21 @@ test('practice remains untimed while the station and astronaut continue drifting
   assert.notEqual(s.astronauts[0].x, first.astronauts[0].x);
   assert.equal(s.oxygen, first.oxygen);
   assert.equal(s.practice.stage, 'thrust');
+});
+
+test('interception guidance teaches approach, relative speed, aim, reeling and docking in context', () => {
+  const s = createPractice();
+  flyThroughBrake(s);
+  assert.match(tutorialGuide(s).title, /Approach/);
+  const suit = s.astronauts[0];
+  suit.x = s.x - CONFIG.tetherRange;
+  suit.vx = s.vx + CONFIG.latchSpeed + 1;
+  assert.match(tutorialGuide(s).title, /Match the drift/);
+  suit.vx = s.vx;
+  assert.match(tutorialGuide(s).title, /Fire the tether/);
+  assert.ok(fireTether(s));
+  fly(s, 0.6);
+  assert.match(tutorialGuide(s).text, /reels in/);
+  fly(s, 4);
+  assert.match(tutorialGuide(s).title, /Dock nose-first/);
 });

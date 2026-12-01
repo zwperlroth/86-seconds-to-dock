@@ -1,4 +1,4 @@
-import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=3';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
@@ -88,17 +88,19 @@ function drawDockingDiagram() {
   pen.lineTo(futureX, hub.y);
   pen.stroke();
   pen.setLineDash([]);
-  // Knock out the rim's engraving beneath the two overlapping markers.
+  // The arrow tip meets the amber ring when the two forecasts coincide.
   pen.fillStyle = '#242a24';
+  pen.strokeStyle = orange;
   pen.beginPath();
-  pen.arc(futureX, hub.y, 9, 0, 2 * Math.PI);
+  pen.arc(futureX, hub.y, 8, 0, 2 * Math.PI);
   pen.fill();
-  for (const [radius, color] of [[8, orange], [4, cream]]) {
-    pen.strokeStyle = color;
-    pen.beginPath();
-    pen.arc(futureX, hub.y, radius, 0, 2 * Math.PI);
-    pen.stroke();
-  }
+  pen.stroke();
+  pen.strokeStyle = cream;
+  pen.beginPath();
+  pen.moveTo(futureX + 6, hub.y - 4);
+  pen.lineTo(futureX, hub.y);
+  pen.lineTo(futureX + 6, hub.y + 4);
+  pen.stroke();
 
   pen.save();
   pen.translate(290, hub.y);
