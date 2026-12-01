@@ -1,10 +1,11 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
-  nose, oxygenSeconds, portPosition, crewCount,
+  nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
 } from './physics.js';
 import { chooseMission, createMission } from './layouts.js';
 import { createPractice, stepPractice, practicePrompt } from './practice.js';
-import { drawOrbitalPlate, drawCapsule, drawSuit } from './flight-art.js';
+import { createFlightAudio } from './audio.js';
+import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
@@ -20,16 +21,22 @@ let state = null;
 let selection = null;
 let previousTime = null;
 let accumulator = 0;
+let burnTicks = 0;
+let muted = false;
+const sound = createFlightAudio();
 
 function clearInput() {
   input.up = input.left = input.right = false;
   accumulator = 0;
   previousTime = null;
+  burnTicks = 0;
+  sound.engine(false);
 }
 function begin(next) {
   clearInput();
   state = next;
   const practice = Boolean(state.practice);
+  sound.begin(!practice);
   canvas.setAttribute('aria-label', practice
     ? 'Guided flight practice. Rescue one astronaut and dock at the striped opening.'
     : 'Timed rescue mission. Rescue the two astronauts and dock at the striped opening.');
@@ -59,6 +66,7 @@ function retry() {
   else begin(createMission(selection));
 }
 function showManual() {
+  sound.stop();
   state = null;
   selection = null;
   clearInput();
@@ -69,13 +77,25 @@ function showManual() {
 function pause() {
   if (!state || state.ended) return;
   togglePause(state);
+  sound.setPaused(state.paused);
   clearInput();
   if (!state.paused) canvas.focus({ preventScroll: true });
 }
 function suspend() {
-  if (state && !state.ended) state.paused = true;
+  if (state && !state.ended) {
+    state.paused = true;
+    sound.setPaused(true);
+  }
   clearInput();
 }
+function toggleSound() {
+  muted = !muted;
+  sound.setMuted(muted);
+  hud.soundToggle.textContent = muted ? 'Sound off' : 'Sound on';
+  hud.soundToggle.setAttribute('aria-pressed', String(!muted));
+  if (state && !state.paused && !state.ended) canvas.focus({ preventScroll: true });
+}
+hud.soundToggle.addEventListener('click', toggleSound);
 canvas.tabIndex = -1;
 window.addEventListener('keydown', event => {
   if (!state || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -91,6 +111,10 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => {
   if (event.key in keys) input[keys[event.key]] = false;
+  if (event.key === 'ArrowUp') {
+    burnTicks = 0;
+    sound.engine(false);
+  }
 });
 window.addEventListener('blur', suspend);
 document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
@@ -117,7 +141,7 @@ function buildSky() {
   const g = layer.getContext('2d');
   g.scale(2, 2);
   const wash = g.createRadialGradient(480, 270, 20, 500, 300, 590);
-  wash.addColorStop(0, '#191b18'); wash.addColorStop(.65, '#121411'); wash.addColorStop(1, '#0c0e0c');
+  wash.addColorStop(0, '#202122'); wash.addColorStop(.65, '#151618'); wash.addColorStop(1, '#0d0e10');
   g.fillStyle = wash; g.fillRect(0, 0, CONFIG.width, CONFIG.height);
   let seed = 86;
   function random() {
@@ -200,13 +224,7 @@ function drawStation() {
 function drawDebris(fragment, index) {
   ctx.save(); ctx.translate(fragment.x,fragment.y);
   ctx.rotate(index + state.station.angle * (index % 2 ? -4 : 3));
-  ctx.scale(fragment.radius, fragment.radius);
-  ctx.beginPath();
-  ctx.moveTo(-.9,-.16); ctx.lineTo(-.48,-.78); ctx.lineTo(.29,-.91); ctx.lineTo(.93,-.27);
-  ctx.lineTo(.65,.62); ctx.lineTo(-.21,.9); ctx.lineTo(-.86,.44); ctx.closePath();
-  ctx.fillStyle = '#786e5d'; ctx.strokeStyle = '#d1b89a'; ctx.lineWidth = .12; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-.48,-.78); ctx.lineTo(-.16,-.15); ctx.lineTo(.61,.18); ctx.lineTo(.65,.62);
-  ctx.moveTo(-.16,-.15); ctx.lineTo(-.48,.63); ctx.strokeStyle = '#3c3931'; ctx.stroke();
+  drawFragment(ctx, fragment.radius, index);
   ctx.restore();
 }
 function paint() {
@@ -233,9 +251,39 @@ function paint() {
   });
   ctx.save(); ctx.translate(state.x,state.y); ctx.rotate(state.heading);
   const {ax,ay} = acceleration(state,input);
-  drawCapsule(ctx,Math.hypot(ax,ay)>0); ctx.restore();
+  const active = ax !== 0 || ay !== 0;
+  const plumeFrame = Math.floor(burnTicks * CONFIG.fixedStep * 12) % 4;
+  drawCapsule(ctx, active, plumeFrame);
+  ctx.restore();
   if (Math.hypot(state.vx,state.vy) < 0.1) label('YOU',state.x-10,state.y+25);
 }
+function showApproach(count) {
+  const approach = dockingApproach(state);
+  const distance = Math.hypot(state.x - approach.port.x, state.y - approach.port.y);
+  hud.approach.hidden = state.ended || (!count && distance > 65);
+  if (hud.approach.hidden) return;
+  let cue;
+  if (approach.relativeSpeed > CONFIG.dockSpeed) cue = 'Brake against travel';
+  else if (approach.depth <= 0) cue = 'Fly around to the striped port';
+  else if (!approach.clearsWalls) cue = 'Center hull between stripes';
+  else if (!approach.facingIn) cue = 'Turn nose toward station center';
+  else if (approach.inwardSpeed <= 0) cue = 'Ease inward';
+  else cue = 'Aligned · coast inward';
+  hud.portSpeed.textContent = approach.relativeSpeed.toFixed(1) + ' / ' + CONFIG.dockSpeed + ' u/s';
+  hud.portCue.textContent = cue;
+}
+
+function flightNotice() {
+  if (state.ended) return state.reason;
+  if (state.notice === 'Too fast to latch') {
+    return `Too fast to latch · Match the suit’s speed and direction. Fire again at ${CONFIG.latchSpeed} u/s relative speed or less.`;
+  }
+  if (state.notice === 'Tether missed') {
+    return `Tip missed · Aim ahead of the drifting suit within ${CONFIG.tetherRange} units. Fire again after retraction.`;
+  }
+  return state.notice || 'Match drift to latch · Enter the striped port slowly.';
+}
+
 function readouts() {
   const count = crewCount(state);
   const pct = Math.ceil(state.oxygen / CONFIG.oxygenCapacity * 100);
@@ -250,7 +298,8 @@ function readouts() {
   const underHud = body => body.x < 345 && body.y < 215;
   instruments.classList.toggle('dim',underHud(state) || state.astronauts.some(p=>p.status==='free' && underHud(p)));
   hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Practice' : 'In flight';
-  const notice = state.ended ? state.reason : state.notice || 'Match drift to latch · Enter the striped port slowly.';
+  showApproach(count);
+  const notice = flightNotice();
   if (state.practice) {
     const prompt = practicePrompt(state);
     if (hud.tutorial.textContent !== prompt) hud.tutorial.textContent = prompt;
@@ -276,9 +325,23 @@ function frame(time) {
   if (previousTime !== null && !state.paused && !state.ended) {
     accumulator += Math.min((time - previousTime) / 1000,CONFIG.maxFrameTime);
     while (accumulator >= CONFIG.fixedStep && !state.ended) {
+      const wasReeling = state.tether.phase === 'reeling';
+      const crewBefore = crewCount(state);
+      const secondsBefore = Math.ceil(oxygenSeconds(state));
       if (state.practice) stepPractice(state,input,CONFIG.fixedStep);
       else step(state,input,CONFIG.fixedStep);
       accumulator -= CONFIG.fixedStep;
+      if (state.ended) {
+        sound.stop();
+        break;
+      }
+      const active = state.ax !== 0 || state.ay !== 0;
+      burnTicks = active ? burnTicks + 1 : 0;
+      sound.engine(active);
+      if (!wasReeling && state.tether.phase === 'reeling') sound.latch();
+      if (crewCount(state) > crewBefore) sound.board();
+      const seconds = Math.ceil(oxygenSeconds(state));
+      if (seconds <= 10 && seconds > 0 && seconds < secondsBefore) sound.warning();
     }
   }
   previousTime = time;

@@ -182,3 +182,15 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .manual-course { font-size: .64rem; }
   .manual-tip { gap: 8px; }
 }
+
+#approach {
+  margin-top: 7px;
+  border-left: 2px solid var(--amber);
+  padding: .45em .65em;
+  background: #111310eb;
+  display: grid;
+  gap: .24em;
+}
+#approach strong { text-transform: uppercase; color: var(--amber); letter-spacing: .08em; }
+#portSpeed { white-space: nowrap; }
+#portCue { color: var(--cream); }

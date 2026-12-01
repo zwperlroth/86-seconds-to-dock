@@ -35,6 +35,14 @@ The tank starts with 86 oxygen units. It drains at 1 unit/s alone, 1.15 with one
 
 Dock with one survivor for **Rescue** or both for **Full Rescue**. Docking with empty seats ends the mission unsuccessfully. The report records the reason, crew returned, and remaining oxygen and fuel.
 
+## Flight instruments and sound
+
+The port approach instrument reports speed relative to the moving opening. It tells you when to brake, center your hull, turn inward, or coast through. A missed shot and an overspeed contact have separate messages.
+
+The ship has a four-frame exhaust animation at 12 fps. Engine rumble follows thrust, the tether clicks on contact with a successful latch, and a two-note chirp marks boarding. In timed missions a warning ticks once per remaining estimated second from ten through one.
+
+The timed mission plays an original 16-bar synth score at 96 BPM. Pausing preserves the playback position. Retry starts the score from its first bar. The title is silent and practice uses flight effects only. Use the **Sound** control to mute or restore output.
+
 ## Verify
 
 Run `node --test` with Node 18 or newer. Tests cover inertial flight, tether and hull contact, oxygen rates, moving-port docking, hazards, all sixteen layout/orientation combinations, exact retries, paused state, and full practice and rescue flights using ordinary inputs. Physics runs in fixed 1/120-second steps. Tuning constants are in `physics.js`.

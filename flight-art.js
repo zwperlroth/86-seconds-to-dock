@@ -1,3 +1,5 @@
+import { CONFIG } from './physics.js';
+
 // Vector artwork in local world coordinates. The caller places and rotates each piece.
 const ink = '#28241e';
 const ivory = '#e7d6b2';
@@ -70,21 +72,37 @@ function housing(ctx, index) {
   ctx.restore();
 }
 
-function solarArray(ctx, angle, wingLength) {
+// Folded solar wings sit inside the station rim. The torn corner is part of
+// each panel's silhouette, so sky shows between the exposed cell leads.
+function brokenWing(ctx, angle, length, notch) {
   ctx.save();
   ctx.rotate(angle);
+  ctx.translate(35, 0);
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 1;
+  wire(ctx, -10, 0, length + 2, 0);
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 1.25;
-  panel(ctx, 99, -2, 14, 4, shadow);
-  panel(ctx, 104, -4, 3, 8, ivory);
-  ctx.translate(112, 0);
-  ctx.rotate(.1);
-  panel(ctx, 0, -13, wingLength, 26, ivory);
-  panel(ctx, 1.4, -11.5, wingLength - 2.8, 23, '#393831');
-  ctx.strokeStyle = '#da9451';
-  ctx.lineWidth = .66;
-  for (let x = 4.8; x < wingLength - 2; x += 4.8) wire(ctx, x, -11, x, 11);
-  for (let y = -7; y < 11; y += 4.7) wire(ctx, 2, y, wingLength - 2, y);
+  panel(ctx, -4, -3.5, 5, 7, shadow);
+  const torn = [[0,-14],[length,-14],[length,-5],[length-3,-6],
+    [length-3,-2],[length-notch,-3],[length-notch,3],[length-notch-5,3],
+    [length-notch-4,8],[length-13,7],[length-12,13],[0,13]];
+  ctx.strokeStyle = ivory;
+  plate(ctx, torn, '#383a34');
+  ctx.save();
+  ctx.clip();
+  ctx.lineWidth = .7;
+  ctx.strokeStyle = '#de9858';
+  for (let x = 2; x < length; x += 5.2) wire(ctx, x, -14, x, 13);
+  for (let y = -9; y < 13; y += 5.2) wire(ctx, 0, y, length, y);
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = shadow;
+  wire(ctx, 0, -13, length, -13);
+  wire(ctx, 0, 12, length, 12);
+  ctx.restore();
+  ctx.strokeStyle = '#a38f74';
+  ctx.lineWidth = .65;
+  wire(ctx, length-6, -2, length-1, 1);
+  wire(ctx, length-notch-5, 5, length-notch-1, 7);
   ctx.restore();
 }
 
@@ -127,38 +145,51 @@ export function drawOrbitalPlate(ctx) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Cut the radial approach corridor through the rim and its supporting truss.
+  // Clip the structure first to its circular collision envelope, then carve
+  // the straight-sided opening to exactly the width checked by the simulator.
+  ctx.beginPath();
+  ctx.arc(0, 0, CONFIG.stationRadius, 0, tau);
+  ctx.clip();
   ctx.save();
   ctx.beginPath();
-  ctx.rect(-160, -160, 320, 320);
-  ctx.rect(28, -18, 132, 36);
+  ctx.rect(-110, -110, 220, 220);
+  ctx.rect(28, -CONFIG.portHalfWidth, 82, CONFIG.portHalfWidth * 2);
   ctx.clip('evenodd');
-  solarArray(ctx, -2.64, 37);
-  solarArray(ctx, -.74, 25);
-  solarArray(ctx, 2.2, 29);
+  brokenWing(ctx, -2.52, 39, 9);
+  brokenWing(ctx, -.84, 34, 11);
+  brokenWing(ctx, 2.3, 36, 8);
   for (let i = 1; i < 4; i++) radialTruss(ctx, i * Math.PI / 2);
   radialTruss(ctx, .85);
 
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.2;
+  ringSector(ctx, -Math.PI, Math.PI, 78.5, CONFIG.stationRadius, shadow);
   for (let i = 0; i < 16; i++) housing(ctx, i);
   for (let i = 1; i < 4; i++) collar(ctx, i * Math.PI / 2);
-
-  // Communications mast, dish and parallel feed lines.
-  panel(ctx, -14, -108, 28, 8, ivory);
-  panel(ctx, 8, -136, 1.6, 28, ivory);
-  panel(ctx, 3.4, -127, 1.5, 19, shadow);
-  panel(ctx, 2, -125, 8.4, 1.7, ivory);
-  panel(ctx, -12, -114, 4, 6, shadow);
-  ctx.save();
-  ctx.translate(-11, -118);
-  ctx.rotate(-.75);
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = .75;
   ctx.beginPath();
-  ctx.arc(0, 0, 8, 0, Math.PI);
+  ctx.arc(0, 0, CONFIG.stationRadius - .4, 0, tau);
+  ctx.stroke();
+
+  // Parabolic antenna and hinged feed bracket mounted in a free interior bay.
+  ctx.save();
+  ctx.translate(-24, -59);
+  ctx.rotate(-.55);
+  ctx.strokeStyle = ink;
+  panel(ctx, -2, 4, 4, 12, ivory);
+  panel(ctx, -5, 13, 10, 3, shadow);
+  ctx.beginPath();
+  ctx.moveTo(-10, -3);
+  ctx.quadraticCurveTo(0, 12, 10, -3);
   ctx.closePath();
   ctx.fillStyle = ivory;
   ctx.fill(); ctx.stroke();
-  ctx.lineWidth = .7;
-  wire(ctx, -7.5, 0, 0, -3.5);
-  wire(ctx, 7.5, 0, 0, -3.5);
+  ctx.lineWidth = .8;
+  ctx.strokeStyle = highlight;
+  wire(ctx, -9, -3, 0, -9);
+  wire(ctx, 9, -3, 0, -9);
+  disc(ctx, 0, -9, 1.1, orange);
   ctx.restore();
 
   // Hub, viewport and segmented access flange.
@@ -177,61 +208,175 @@ export function drawOrbitalPlate(ctx) {
 
   ctx.restore();
 
-  // Opposed safety-striped jaws mark the mouth of the approach corridor.
+  // Both jaw faces sit just outside the clear corridor. The stripes terminate
+  // at the face rather than overlapping the passage used by the circular hull.
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.scale(1, side);
-    plate(ctx, [[76,18],[98,18],[97,23],[77,23]], shadow);
-    plate(ctx, [[77,18],[98,18],[97,21.8],[77,21.8]], orange);
-    for (let x = 77; x < 95; x += 5) {
-      plate(ctx, [[x,18],[x+1.5,18],[x+4.3,21.8],[x+2.8,21.8]], ink);
-    }
-    panel(ctx, 77, 23.3, 4.5, 2, highlight);
+    ctx.translate(0, CONFIG.portHalfWidth);
+    ctx.lineWidth = .65;
+    ctx.strokeStyle = ink;
+    plate(ctx, [[74,.4],[100,.4],[98,8],[78,8],[74,5]], shadow);
+    plate(ctx, [[75,.4],[100,.4],[98.4,5.8],[75,5.8]], orange);
+    ctx.save();
+    ctx.clip();
+    ctx.lineWidth = 2.2;
+    for (let x = 70; x < 100; x += 5.5) wire(ctx, x,.2,x+3.8,6.2);
+    ctx.restore();
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = .6;
+    wire(ctx, 75, .4, 100, .4);
     ctx.restore();
   }
   ctx.restore();
 }
 
-export function drawCapsule(ctx, thrusting) {
-  ctx.save();
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = .65;
-  ctx.lineJoin = 'round';
-  if (thrusting) {
-    plate(ctx, [[-8,-3],[-15,-1.8],[-21,0],[-15,1.8],[-8,3]], orange);
-    plate(ctx, [[-8,-1.3],[-16,0],[-8,1.3]], highlight);
+// Four inked exhaust silhouettes share an origin at the nozzle on the aft rim.
+const exhaustFrames = [
+  { edge: [[0,-2.5],[-4.6,-1.7],[-8,0],[-3.6,1.8],[0,2.5]],
+    core: [[0,-1.2],[-3.9,0],[0,1.2]] },
+  { edge: [[0,-2.8],[-5.4,-2.1],[-15,-.4],[-7,.8],[-4.4,1.9],[0,2.7]],
+    core: [[0,-1.6],[-5.3,-.9],[-10.2,-.1],[-4.2,1.2],[0,1.4]] },
+  { edge: [[0,-2.9],[-6,-2.1],[-21,-2.4],[-9,-.1],[-18.5,2.5],[-5,1.8],[0,2.8]],
+    core: [[0,-1.5],[-5.2,-1],[-11.8,-1.1],[-6.2,.1],[-9.3,1],[-3.2,1],[0,1.4]] },
+  { edge: [[0,-2.5],[-3.7,-2],[-10.7,-.5],[-7,.8],[-3.3,1.5],[0,2.4]],
+    core: [[0,-1.4],[-3.8,-.7],[-6.6,0],[-3.2,.95],[0,1.3]] },
+];
+const flameWidth = 24;
+const flameHeight = 8;
+const flameScale = 4;
+let flameSheet;
+function drawExhaust(ctx, frameIndex) {
+  if (!flameSheet) {
+    flameSheet = document.createElement('canvas');
+    flameSheet.width = flameWidth * flameScale * exhaustFrames.length;
+    flameSheet.height = flameHeight * flameScale;
+    const pen = flameSheet.getContext('2d');
+    pen.scale(flameScale, flameScale);
+    pen.lineJoin = 'round';
+    exhaustFrames.forEach(({ edge, core }, i) => {
+      pen.save();
+      pen.translate((i+1)*flameWidth-1, flameHeight/2);
+      pen.lineWidth = .45;
+      pen.strokeStyle = '#f1a757';
+      plate(pen, edge, '#e88831');
+      pen.strokeStyle = '#fff0bd';
+      plate(pen, core, '#fff2ca');
+      pen.restore();
+    });
   }
-  panel(ctx, -10, -4.2, 3.7, 8.4, shadow);
-  ctx.beginPath();
-  ctx.moveTo(-6.8, -8.6);
-  ctx.bezierCurveTo(-4, -10.2, 3.5, -9.8, 8.8, -5);
-  ctx.lineTo(13, -2.3); ctx.lineTo(13, 2.3); ctx.lineTo(8.8, 5);
-  ctx.bezierCurveTo(2, 9.8, -4.5, 10.2, -6.8, 8.6);
-  ctx.quadraticCurveTo(-10.8, 0, -6.8, -8.6);
-  ctx.closePath(); ctx.fillStyle = ivory; ctx.fill(); ctx.stroke();
-  plate(ctx, [[-6,-8.6],[-4.5,-9],[-4.5,9],[-6,8.6]], orange);
-  wire(ctx, -1, -9.1, -.3, 9);
-  plate(ctx, [[2.1,-4.3],[6.8,-2.7],[8.4,0],[6.8,2.7],[2.1,4.3]], ink);
-  wire(ctx, 10, -3.8, 10, 3.8);
-  panel(ctx, 12.1, -1.5, 2.9, 3, highlight);
-  ctx.fillStyle = ink;
-  for (const y of [-6.6, 6.6]) ctx.fillRect(-3.2, y, 1.2, .8);
+  ctx.drawImage(flameSheet, frameIndex * flameWidth * flameScale, 0,
+    flameWidth * flameScale, flameSheet.height,
+    -CONFIG.shipRadius - flameWidth + 1, -flameHeight / 2, flameWidth, flameHeight);
+}
+
+export function drawCapsule(ctx, thrusting, frameIndex = 0) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  if (thrusting) drawExhaust(ctx, frameIndex);
+  // The hull meets its ivory outer keyline at the collision radius. Only the
+  // narrow tether ferrule projects beyond it, to the actual firing point.
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = .85;
+  disc(ctx, 0, 0, CONFIG.shipRadius - ctx.lineWidth / 2, ink);
+  ctx.lineWidth = .55;
+  ctx.strokeStyle = ink;
+  disc(ctx, .1, 0, 8.45, ivory);
+  ringSector(ctx, 2.09, 4.19, 6.95, 8.48, orange);
+  panel(ctx, -9.5, -2.45, 2.45, 4.9, ink);
+  for (const y of [-1.5, 0, 1.5]) {
+    ctx.strokeStyle = shadow;
+    wire(ctx, -9.2, y, -7.5, y);
+  }
+  ctx.strokeStyle = ink;
+  plate(ctx, [[-4,-5.8],[2,-5.25],[6.7,-2],[6.7,2],[2,5.25],[-4,5.8]], '#bdad8c');
+  plate(ctx, [[-2.8,-4.4],[1.55,-4.1],[5.7,-1.5],[5.7,1.5],[1.55,4.1],[-2.8,4.4]], '#282c28');
+  ctx.strokeStyle = '#f9eac7';
+  wire(ctx, -1.8, -3.1, 1.2, -2.9);
+  ctx.strokeStyle = ink;
+  for (const y of [-6.6, 6.6]) {
+    disc(ctx, -1.4, y, .48, ink);
+    disc(ctx, .5, y, .48, ink);
+  }
+  panel(ctx, 7.2, -1.7, 2.2, 3.4, orange);
+  ctx.lineWidth = .42;
+  panel(ctx, 9.5, -.65, CONFIG.noseOffset-9.7, 1.3, highlight);
+  panel(ctx, CONFIG.noseOffset-1.3, -1.2, 1.1, 2.4, ivory);
   ctx.restore();
 }
 
 export function drawSuit(ctx, dead) {
   ctx.save();
-  ctx.rotate(.26);
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = .6;
+  ctx.rotate(dead ? 1.05 : -.3);
+  ctx.scale(CONFIG.astronautRadius/5, CONFIG.astronautRadius/5);
+  const cloth = dead ? shadow : '#ff8c32';
   ctx.strokeStyle = ink;
-  const suit = dead ? shadow : orange;
-  panel(ctx, -4, -2.4, 2.4, 5.1, ivory);
-  plate(ctx, [[-2,-1],[1.8,-1.1],[2.1,2.3],[.3,3],[-2.5,2]], suit);
-  plate(ctx, [[-2,1.6],[-.3,2.5],[-1.7,5.4],[-3.7,5.9],[-4,4.9],[-2.7,4.1]], suit);
-  plate(ctx, [[.3,2.3],[1.9,2],[2.8,4],[2.3,5.7],[.8,5.6],[1.1,4.2]], suit);
-  plate(ctx, [[1.4,-.9],[3,.3],[4.5,-.6],[5.1,.4],[3.1,2],[1.4,1]], suit);
-  disc(ctx, -.1, -2.6, 2.45, highlight);
-  plate(ctx, [[-.5,-4],[1.3,-4],[2.1,-2.8],[1.7,-1.6],[.2,-1.7]], ink);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = .46;
+  // Glove, helmet crown and heel define the five-unit pickup envelope.
+  panel(ctx, -2.6, -.95, 1.4, 3.3, ivory);
+  plate(ctx, [[-1.7,1.3],[-.2,1.8],[-1.1,3.5],[-2.55,3.95],[-3.1,3.3],[-2.1,2.55]], cloth);
+  plate(ctx, [[.1,1.6],[1.3,1.2],[2.45,2.55],[2.25,3.9],[1,4.38],[.65,3.74],[1.22,3.15]], cloth);
+  plate(ctx, [[-1.9,-.8],[.57,-1.12],[1.67,-.3],[1.62,1.9],[.3,2.65],[-1.6,2.2]], cloth);
+  plate(ctx, [[1.1,-.58],[2.25,-.2],[3.1,-1.03],[3.97,-.75],[3.95,-.07],[2.46,1.19],[1.47,.88]], cloth);
+  disc(ctx, 4.14, -.75, .49, highlight);
+  panel(ctx, -1.18,.12,1.42,.84,ivory);
+  ctx.lineWidth = .4;
+  disc(ctx, -.04, -2.53, 2.13, highlight);
+  plate(ctx, [[-.97,-3.5],[.89,-3.72],[1.72,-2.9],[1.51,-1.95],[.65,-1.54],[-.8,-1.89]], '#30332e');
+  ctx.strokeStyle = shadow;
+  wire(ctx, -.59,-3.1,.48,-3.23);
+  ctx.restore();
+}
+
+// Each piece uses normalized coordinates inside its actual collision disk.
+const wreckage = [
+  [[-.93,-.22],[-.47,-.85],[.25,-.94],[.75,-.58],[.95,.15],
+    [.56,.31],[.55,.68],[.22,.94],[-.5,.78],[-.84,.48]],
+  [[-.94,-.18],[-.55,-.8],[.03,-.97],[.68,-.69],[.96,-.08],
+    [.72,.49],[.36,.89],[-.23,.91],[-.65,.65],[-.88,.36]],
+  [[-.96,-.05],[-.62,-.71],[-.14,-.97],[.54,-.79],[.92,-.25],
+    [.87,.41],[.37,.87],[-.2,.95],[-.71,.6]],
+];
+
+export function drawFragment(ctx, radius, index) {
+  const kind = index % wreckage.length;
+  ctx.save();
+  ctx.scale(radius, radius);
+  ctx.lineWidth = .085;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#e7d6b2';
+  plate(ctx, wreckage[kind], ['#544e40', '#766c58', '#615a4b'][kind]);
+  ctx.clip();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = .07;
+  if (kind === 0) {
+    // Splintered photovoltaic tile, with foil visible at the fracture.
+    ctx.rotate(-.38);
+    ctx.strokeStyle = '#c38d58';
+    for (const k of [-.66,-.33,0,.33,.66]) {
+      wire(ctx, k,-1,k,1);
+      wire(ctx, -1,k,1,k);
+    }
+    ctx.strokeStyle = ivory;
+    wire(ctx,-.85,-.51,.52,-.86);
+    wire(ctx,.21,.61,.56,.29);
+  } else if (kind === 1) {
+    // A severed pressure collar with a canted, open bore.
+    ctx.rotate(-.56);
+    ctx.scale(.74,1);
+    disc(ctx,.08,-.07,.67,shadow);
+    disc(ctx,.12,-.12,.49,'#292b25');
+    ctx.strokeStyle = ivory;
+    wire(ctx,-.77,.37,-.16,.89);
+    wire(ctx,-.66,.28,-.06,.8);
+  } else {
+    // Riveted insulation skin folded over a dark diagonal crease.
+    plate(ctx,[[-1,-.08],[-.15,-1],[.58,-.69],[.14,-.18],[-.32,.1]],shadow);
+    plate(ctx,[[-.62,.55],[-.29,.02],[.57,-.59],[.18,-.07],[.47,.68]],'#47463b');
+    for (const [x,y] of [[-.5,-.41],[-.2,-.61],[.13,-.75]]) disc(ctx,x,y,.06,ivory);
+    ctx.strokeStyle = '#e3a66d';
+    wire(ctx,.38,.63,.82,-.13);
+  }
   ctx.restore();
 }

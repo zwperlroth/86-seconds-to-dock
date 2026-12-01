@@ -17,7 +17,7 @@ export function practicePrompt(state) {
   switch (state.practice.stage) {
     case 'thrust': return 'Tap ↑ to build a little speed.';
     case 'coast': return 'Release ↑ and watch the ship coast.';
-    case 'brake': return 'Turn against your travel arrow, then thrust to slow down.';
+    case 'brake': return 'Release ↑. Turn until the nose points against the travel arrow, then tap ↑ and watch speed fall.';
     case 'latch': return 'Match the astronaut’s drift, point the nose at the suit, and tap Space.';
     case 'dock': return state.astronauts[0].status === 'reeling'
       ? 'Latched. Let the tether reel the astronaut aboard.'

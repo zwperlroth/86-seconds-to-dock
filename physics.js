@@ -257,20 +257,31 @@ function advanceRescue(state, oldShip, oldTip, dt) {
   }
 }
 
-function checkStation(state, oldShip, dt) {
+// Both the approach display and docking contact use these port-local measurements.
+export function dockingApproach(state) {
   const { station } = state;
-  const contactRadius = CONFIG.stationRadius + CONFIG.shipRadius;
-  if (contactTime(oldShip, state, station, station, contactRadius) === Infinity) return;
-
   const dx = state.x - station.x;
   const dy = state.y - station.y;
-  const range = Math.hypot(dx, dy);
   const port = portPosition(state);
   const nx = Math.cos(port.angle);
   const ny = Math.sin(port.angle);
   const depth = dx * nx + dy * ny;
   const lateral = -dx * ny + dy * nx;
   const clearsWalls = depth > 0 && Math.abs(lateral) + CONFIG.shipRadius <= CONFIG.portHalfWidth;
+  const facingIn = Math.cos(state.heading - port.angle - Math.PI) >= Math.cos(CONFIG.dockAngle);
+  const vx = state.vx - port.vx;
+  const vy = state.vy - port.vy;
+  return { dx, dy, port, nx, ny, depth, clearsWalls, facingIn,
+    relativeSpeed: Math.hypot(vx, vy), inwardSpeed: -(vx * nx + vy * ny) };
+}
+
+function checkStation(state, oldShip, dt) {
+  const { station } = state;
+  const contactRadius = CONFIG.stationRadius + CONFIG.shipRadius;
+  if (contactTime(oldShip, state, station, station, contactRadius) === Infinity) return;
+
+  const { dx, dy, port, nx, ny, depth, clearsWalls, facingIn } = dockingApproach(state);
+  const range = Math.hypot(dx, dy);
   // Rotational velocity at solid-ring contact differs from that at the port.
   const surfaceVx = clearsWalls ? port.vx : -dy * station.angularVelocity;
   const surfaceVy = clearsWalls ? port.vy : dx * station.angularVelocity;
@@ -281,7 +292,6 @@ function checkStation(state, oldShip, dt) {
     return;
   }
 
-  const facingIn = Math.cos(state.heading - port.angle - Math.PI) >= Math.cos(CONFIG.dockAngle);
   if (clearsWalls && facingIn) {
     const oldAngle = port.angle - dt * station.angularVelocity;
     const oldDepth = (oldShip.x - station.x) * Math.cos(oldAngle) +

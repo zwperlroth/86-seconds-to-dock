@@ -57,6 +57,11 @@
           <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
         </dl>
         <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
+        <div id="approach" hidden>
+          <strong>Port approach</strong>
+          <span>Relative speed <b id="portSpeed"></b></span>
+          <span id="portCue"></span>
+        </div>
       </section>
       <div class="overlay" id="overlay" hidden>
         <section class="dialog" role="dialog" aria-labelledby="message">
@@ -79,6 +84,7 @@
         <button type="button" id="skipPractice" hidden>Skip Practice</button>
         <button type="button" id="repeatPractice" hidden>Repeat Practice</button>
         <button type="button" id="newMission">New Mission</button>
+        <button type="button" id="soundToggle" aria-pressed="true">Sound on</button>
         <button type="button" id="backManual">Flight Manual</button>
       </nav>
     </footer>

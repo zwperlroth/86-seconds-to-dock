@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFlightAudio } from './audio.js';
+
+// A controllable audio clock exposes the starts, stops and sample offsets that
+// Web Audio would send to the device. The buffers contain the real score/effects.
+function clock() {
+  const sources = [];
+  const ctx = {
+    currentTime: 0, state: 'running', destination: {},
+    createGain: () => ({ connect() {}, gain: { setTargetAtTime() {} } }),
+    createBuffer(channels, length, rate) {
+      const data = new Float32Array(length);
+      return { duration: length / rate, getChannelData: () => data };
+    },
+    createBufferSource() {
+      const source = {
+        connect() {}, disconnect() {},
+        start(when, offset) { this.offset = offset; },
+        stop() { this.stopped = true; },
+      };
+      sources.push(source);
+      return source;
+    },
+  };
+  return { ctx, sources, live: () => sources.filter(source => !source.stopped) };
+}
+
+test('title uses no audio device and practice produces only the requested effects', () => {
+  const { ctx, live } = clock();
+  let opens = 0;
+  const audio = createFlightAudio(() => { opens++; return ctx; });
+  audio.setMuted(true); audio.warning(); audio.engine(true); audio.board();
+  assert.equal(opens, 0);
+  audio.begin(false);
+  audio.warning();
+  assert.equal(live().length, 0);
+  audio.engine(true); audio.engine(true);
+  assert.equal(live().length, 1);
+  assert.ok(live()[0].loop);
+  audio.engine(false);
+  assert.equal(live().length, 0);
+  audio.latch(); audio.board();
+  assert.equal(live().length, 2);
+  assert.notDeepEqual(live()[0].buffer, live()[1].buffer);
+  audio.setPaused(true); audio.latch();
+  assert.equal(live().length, 0);
+  audio.setPaused(false);
+  assert.equal(live().length, 0);
+});
+
+test('mission score loops for sixteen four-beat bars, resumes in phase, and restarts on retry', () => {
+  const { ctx, live } = clock();
+  const audio = createFlightAudio(() => ctx);
+  audio.begin(true);
+  const song = live()[0];
+  assert.ok(song.loop);
+  assert.equal(song.buffer.duration, 16 * 4 * 60 / 96);
+  const pcm = song.buffer.getChannelData(0);
+  const barLength = pcm.length / 16;
+  for (let i = 0; i < 16; i++) {
+    assert.ok(pcm.subarray(i * barLength, (i + 1) * barLength).some(v => Math.abs(v) > .05));
+  }
+  assert.ok(pcm.every(v => Number.isFinite(v) && Math.abs(v) <= 1));
+  assert.equal(pcm[0], 0); assert.equal(pcm.at(-1), 0);
+  audio.warning(); audio.engine(true);
+  assert.equal(live().length, 3);
+  ctx.currentTime = 43.75;
+  audio.setPaused(true);
+  assert.equal(live().length, 0);
+  ctx.currentTime = 52;
+  audio.setPaused(false);
+  assert.equal(live()[0].offset, 3.75);
+  ctx.currentTime += 4.25;
+  audio.setPaused(true); audio.setPaused(false);
+  assert.equal(live()[0].offset, 8);
+  audio.begin(true);
+  assert.equal(live().length, 1);
+  assert.equal(live()[0].offset, 0);
+  audio.stop(); audio.engine(true); audio.warning(); audio.board(); audio.latch();
+  assert.equal(live().length, 0);
+});
+
+test('a missing audio device leaves game transitions available', () => {
+  const audio = createFlightAudio(() => null);
+  audio.begin(true); audio.engine(true); audio.latch(); audio.board(); audio.warning();
+  audio.setPaused(true); audio.setPaused(false); audio.setMuted(false); audio.stop();
+});
