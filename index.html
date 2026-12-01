@@ -69,23 +69,18 @@
       <span id="layoutInfo"></span>
       <h1><em>86</em> Seconds to Dock</h1>
     </header>
+    <section class="instruments" aria-label="Flight instruments">
+      <h2>Flight telemetry</h2>
+      <dl>
+        <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
+        <div><dt>Acceleration</dt><dd id="acceleration">0 u/s²</dd></div>
+        <div><dt>Oxygen</dt><dd><span id="oxygen">100%</span> <small>/</small> <span id="remaining">86 s</span></dd></div>
+        <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
+      </dl>
+      <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
+    </section>
     <div class="scope">
       <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the two drifting astronauts and dock at the striped opening."></canvas>
-      <section class="instruments" aria-label="Flight instruments">
-        <h2>Flight telemetry <i aria-hidden="true"></i></h2>
-        <dl>
-          <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
-          <div><dt>Acceleration</dt><dd id="acceleration">0 u/s²</dd></div>
-          <div><dt>Oxygen</dt><dd><span id="oxygen">100%</span> <small>/</small> <span id="remaining">86 s</span></dd></div>
-          <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
-        </dl>
-        <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
-        <div id="approach" hidden>
-          <strong>Port approach</strong>
-          <span>Relative speed <b id="portSpeed"></b></span>
-          <span id="portCue"></span>
-        </div>
-      </section>
       <div class="overlay" id="overlay" hidden>
         <section class="dialog" role="dialog" aria-labelledby="message">
           <div class="strip"></div><p class="overline" id="report">Flight report</p>
@@ -98,6 +93,11 @@
           <div class="buttons"><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">New Mission</button></div>
         </section>
       </div>
+    </div>
+    <div id="approach" hidden>
+      <strong>Port approach</strong>
+      <span>Relative speed <b id="portSpeed"></b></span>
+      <span id="portCue"></span>
     </div>
     <div id="tutorial" class="tutorial" role="status" hidden></div>
     <div class="comms"><span id="status">Standby</span><span id="notice" role="status"></span><span class="legend">◌ &nbsp;+3 s coast</span></div>

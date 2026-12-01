@@ -131,7 +131,6 @@ export function tetherTip(state) {
 }
 
 export function fireTether(state) {
-  if (state.practice && state.practice.stage !== 'latch') return false;
   if (state.paused || state.ended || !state.astronauts.some(person => person.status === 'free') ||
       state.tether.phase !== 'idle') return false;
   state.tether = { phase: 'extending', length: 0, angle: state.heading, target: -1 };

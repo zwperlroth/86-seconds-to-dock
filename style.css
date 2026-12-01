@@ -13,7 +13,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100svh; display: grid; align-items: center; padding: clamp(8px, 1.6vw, 25px); }
 .console {
-  width: min(100%, max(850px, calc((100svh - 132px) * 1.667)), 1750px);
+  width: min(100%, max(850px, calc((100svh - 175px) * 1.667)), 1750px);
   margin: auto;
   border: 1px solid var(--edge);
   background: var(--ink);
@@ -30,21 +30,19 @@ h1 em { color: var(--amber); font-style: normal; }
 .scope { position: relative; isolation: isolate; background: #101210; }
 canvas { width: 100%; height: auto; display: block; }
 .instruments {
-  position: absolute; top: 5.9%; left: 4.1%; pointer-events: none;
-  width: clamp(190px, 23%, 310px); font-size: clamp(11px, 1.06vw, 17px);
-  font-variant-numeric: tabular-nums; transition: opacity .15s;
+  display: flex; align-items: stretch; border-bottom: 1px solid var(--edge);
+  font-size: clamp(11px, 1vw, 15px); font-variant-numeric: tabular-nums;
 }
-.instruments.dim { opacity: .24; }
-.instruments h2 { background: var(--cream); color: #222119; padding: 4px 8px; margin: 0; display: flex; gap: 10px; align-items: center; font-size: .8em; letter-spacing: .13em; }
-.instruments h2 i { flex: 1; height: 6px; background: repeating-linear-gradient(115deg, transparent 0 3px,#5b513e 3px 4px); }
+.instruments h2 { align-content: center; margin: 0; padding: .45em .8em; max-width: 9em; background: var(--cream); color: #222119; font-size: .85em; letter-spacing: .13em; }
 dl { margin: 0; }
-.instruments dl { background: #121411ed; border: 1px solid #baa98c; }
+.instruments dl { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+.instruments dl div { display: grid; align-content: center; justify-content: start; gap: 2px; border: 0; border-right: 1px solid #6c6250; }
 dl div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: .38em .6em; }
 dl div + div { border-top: 1px solid #6c6250; }
 dt { text-transform: uppercase; font-size: .85em; color: var(--muted); }
 dd { margin: 0; white-space: nowrap; }
 small { color: var(--edge); }
-.crew { display: flex; align-items: center; gap: .65em; margin-top: 7px; border: 1px solid var(--edge); background: #121411ed; padding: .38em .65em; width: fit-content; font-size: .93em; }
+.crew { display: flex; align-items: center; gap: .65em; padding: .38em .65em; width: fit-content; font-size: .93em; }
 .seats { display: flex; gap: 3px; }
 .seats i { width: .84em; height: .55em; margin-top: .4em; border: 1px solid; border-radius: .4em .4em 0 0; position: relative; color: var(--muted); }
 .seats i::before { content: ''; position: absolute; bottom: 100%; left: 15%; width: .36em; height: .36em; border: 1px solid; border-radius: 50%; }
@@ -68,12 +66,10 @@ button { font: inherit; border: 1px solid var(--cream); background: var(--cream)
 button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 @media (max-width: 650px) {
   .course, .insignia { display: none; }
-  .instruments { position: static; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-top: 1px solid var(--edge); }
-  .instruments.dim { opacity: 1; }
+  .instruments { flex-wrap: wrap; }
   .instruments h2 { display: none; }
-  .instruments dl { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .instruments dl div { border: 0; }
-  .crew { margin: 0; }
+  .instruments dl { flex-basis: 100%; grid-template-columns: 1fr 1fr; }
+  .instruments dl div { display: flex; justify-content: space-between; border-bottom: 1px solid #6c6250; }
   .comms { gap: 7px; font-size: 10px; }
   #status { padding-right: 7px; }
   .legend { display: none; }
@@ -167,12 +163,11 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 }
 
 #approach {
-  margin-top: 7px;
+  border-top: 1px solid var(--edge);
   border-left: 2px solid var(--amber);
   padding: .45em .65em;
-  background: #111310eb;
-  display: grid;
-  gap: .24em;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .3em 1.2em;
+  font-size: .85rem;
 }
 #approach strong { text-transform: uppercase; color: var(--amber); letter-spacing: .08em; }
 #portSpeed { white-space: nowrap; }

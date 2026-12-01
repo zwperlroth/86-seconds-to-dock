@@ -26,7 +26,6 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   assert.equal(s.debris.length, 0);
   assert.ok(Math.hypot(s.x - s.astronauts[0].x, s.y - s.astronauts[0].y) >
     CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius);
-  assert.equal(fireTether(s), false);
   fly(s, 0.25);
   assert.equal(s.practice.stage, 'thrust');
   flyThroughBrake(s);
@@ -44,6 +43,34 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   assert.equal(s.practice.stage, 'complete');
   assert.equal(s.oxygen, CONFIG.oxygenCapacity);
   assert.equal(oxygenSeconds(s), Infinity);
+});
+
+test('a pilot can fire on entering practice, miss, then shoot again after retraction', () => {
+  const s = createPractice();
+  assert.ok(fireTether(s));
+  fly(s, 0.1);
+  assert.equal(s.tether.phase, 'extending');
+  assert.ok(s.tether.length > 0);
+  fly(s, 1.2);
+  assert.equal(s.notice, 'Tether missed');
+  assert.equal(s.tether.phase, 'idle');
+  assert.equal(s.practice.stage, 'thrust');
+  assert.ok(fireTether(s));
+});
+
+test('an interception before the brake lesson reels the astronaut aboard and prompts docking', () => {
+  const s = createPractice();
+  fly(s, 1, { left: true });
+  fly(s, 0.2, { up: true });
+  fly(s, 5);
+  assert.equal(s.practice.stage, 'brake');
+  assert.ok(fireTether(s));
+  fly(s, 0.6);
+  assert.equal(s.astronauts[0].status, 'reeling');
+  assert.equal(s.practice.stage, 'dock');
+  fly(s, 4);
+  assert.equal(crewCount(s), 1);
+  assert.equal(s.practice.stage, 'dock');
 });
 
 test('practice pause freezes a mid-shot including port, astronaut, fuel, and lesson; repeat starts clean', () => {

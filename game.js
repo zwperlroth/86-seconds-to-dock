@@ -11,7 +11,6 @@ const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
 const hud = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id, el]));
 const seats = [...document.querySelectorAll('.seats i')];
-const instruments = document.querySelector('.instruments');
 const input = { up: false, left: false, right: false };
 const keys = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right' };
 const tau = 2 * Math.PI;
@@ -303,8 +302,6 @@ function readouts() {
   hud.fuel.textContent = state.fuel.toFixed(1) + '%';
   hud.seat.textContent = count + ' / ' + state.astronauts.length + ' aboard';
   seats.forEach((icon,i) => icon.classList.toggle('on',i<count));
-  const underHud = body => body.x < 345 && body.y < 215;
-  instruments.classList.toggle('dim',underHud(state) || state.astronauts.some(p=>p.status==='free' && underHud(p)));
   hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Practice' : 'In flight';
   showApproach(count);
   const notice = flightNotice();

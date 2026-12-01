@@ -43,10 +43,14 @@ export function stepPractice(state, input, dt) {
   step(state, input, dt);
   const lesson = state.practice;
   if (state.ended) {
-    if (lesson.stage === 'dock' && state.result === 'Rescue') {
+    if (state.result === 'Rescue') {
       lesson.stage = 'complete';
       state.result = 'Practice complete';
     }
+    return;
+  }
+  if (state.tether.phase === 'reeling') {
+    lesson.stage = 'dock';
     return;
   }
   const speed = Math.hypot(state.vx, state.vy);
@@ -67,9 +71,6 @@ export function stepPractice(state, input, dt) {
         lesson.braking += before - speed;
         if (lesson.braking >= brakeSpeedChange) lesson.stage = 'latch';
       }
-      break;
-    case 'latch':
-      if (state.astronauts[0].status === 'reeling') lesson.stage = 'dock';
       break;
   }
 }
