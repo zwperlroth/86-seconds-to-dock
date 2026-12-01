@@ -4,7 +4,7 @@ import {
 } from './physics.js';
 import { chooseMission, createMission } from './layouts.js';
 import { createPractice, stepPractice, practicePrompt } from './practice.js';
-import { createFlightAudio } from './audio.js';
+import { createFlightAudio } from './audio.js?v=2';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js';
 
 const canvas = document.querySelector('#flight');
@@ -101,6 +101,10 @@ function toggleSound() {
   if (state && !state.paused && !state.ended) canvas.focus({ preventScroll: true });
 }
 hud.soundToggle.addEventListener('click', toggleSound);
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (button && !button.disabled) sound.buttonClick(button === hud.soundToggle);
+});
 canvas.tabIndex = -1;
 window.addEventListener('keydown', event => {
   if (!state || event.ctrlKey || event.altKey || event.metaKey) return;

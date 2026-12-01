@@ -83,6 +83,18 @@ function engine(ctx) {
 }
 const recipes = {
   score, engine,
+  button(ctx) {
+    const noise = noiseGenerator();
+    return samples(ctx, .055, out => {
+      for (let i = 0; i < out.length; i++) {
+        const t = i / RATE;
+        // A switch snaps shut, then settles against its housing.
+        const snap = (.18 * noise() + .13 * Math.sin(TAU * 1450 * t)) * Math.exp(-360 * t);
+        const tail = Math.max(0, t - .009);
+        out[i] = snap + .19 * Math.sin(TAU * 390 * tail) * Math.exp(-130 * tail);
+      }
+    });
+  },
   latch(ctx) {
     const noise = noiseGenerator();
     return samples(ctx, .065, out => {
@@ -127,13 +139,15 @@ export function createFlightAudio(makeContext = () => {
     music = motor = null;
   }
   function play(name, loop = false, offset = 0) {
-    if (ctx?.state !== 'running' || !active || paused) return null;
+    const isButton = name === 'button';
+    if (ctx?.state !== 'running' || (!isButton && (!active || paused))) return null;
     if (!buffers.has(name)) buffers.set(name, recipes[name](ctx));
     const source = ctx.createBufferSource();
     source.buffer = buffers.get(name);
     source.loop = loop;
-    source.connect(master);
-    voices.add(source);
+    // A switch click can finish across a screen change or confirm muting the flight mix.
+    source.connect(isButton ? ctx.destination : master);
+    if (!isButton) voices.add(source);
     source.onended = () => {
       source.disconnect();
       voices.delete(source);
@@ -149,7 +163,6 @@ export function createFlightAudio(makeContext = () => {
     if (active && !paused && timed && !music && ctx?.state === 'running') startScore();
   }
   function enable() {
-    if (!active || paused) return;
     try {
       if (!ctx || ctx.state === 'closed') {
         clearVoices();
@@ -164,7 +177,7 @@ export function createFlightAudio(makeContext = () => {
       else {
         // A browser may defer or reject the launch gesture. A later explicit
         // gesture can retry; never queue stale sound effects while locked.
-        ctx.resume().then(syncOutput, () => {});
+        return ctx.resume().then(syncOutput, () => {});
       }
     } catch {
       // Device creation can fail; the next gesture may find an output device.
@@ -173,6 +186,14 @@ export function createFlightAudio(makeContext = () => {
   }
   return {
     enable,
+    async buttonClick(isSoundToggle = false) {
+      if (muted && !isSoundToggle) return;
+      const pressedAt = performance.now();
+      const unlocking = enable();
+      if (unlocking) await unlocking;
+      // A browser can hold resume() until a later gesture. Drop an expired click.
+      if (performance.now() - pressedAt < 250 && (!muted || isSoundToggle)) play('button');
+    },
     outputState() {
       if (muted) return 'muted';
       return ctx?.state === 'running' ? 'running' : 'blocked';

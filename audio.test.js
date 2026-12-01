@@ -125,3 +125,39 @@ test('a late unlock cannot restart music after the mission ends', async () => {
   await Promise.resolve();
   assert.equal(live().length, 0);
 });
+
+test('switch clicks work on the title, during a pause and after results, and respect mute', async () => {
+  const { ctx, sources } = clock();
+  const audio = createFlightAudio(() => ctx);
+  await audio.buttonClick();
+  const click = sources[0];
+  assert.equal(click.loop, false);
+  assert.ok(click.buffer.duration < .1);
+  assert.ok(click.buffer.getChannelData(0).some(sample => Math.abs(sample) > .1));
+
+  audio.begin(false);
+  assert.equal(click.stopped, undefined);
+  audio.setPaused(true);
+  await audio.buttonClick();
+  audio.stop();
+  await audio.buttonClick();
+  assert.deepEqual(sources.map(source => source.buffer), Array(3).fill(click.buffer));
+
+  audio.setMuted(true);
+  await audio.buttonClick(true); // The switch itself confirms turning sound off.
+  await audio.buttonClick();
+  assert.equal(sources.length, 4);
+  audio.setMuted(false);
+  await audio.buttonClick(true);
+  assert.equal(sources.length, 5);
+});
+
+test('the first manual click can unlock audio without starting the score', async () => {
+  const { ctx, sources } = clock();
+  ctx.state = 'suspended';
+  ctx.resume = async () => { ctx.state = 'running'; };
+  const audio = createFlightAudio(() => ctx);
+  await audio.buttonClick();
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].loop, false);
+});
