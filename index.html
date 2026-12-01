@@ -8,35 +8,53 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="manual" id="manual" aria-labelledby="manualTitle">
-    <div class="manual-head">
+  <main class="manual cover" id="manual" aria-labelledby="manualTitle">
+    <header class="manual-head">
       <span class="manual-mark" aria-hidden="true"></span>
-      <strong>Rescue flight manual</strong>
+      <strong>Orbital rescue</strong>
       <span class="manual-course">Rice · COMP 101</span>
-    </div>
-    <div class="manual-spread">
-      <section class="manual-intro">
-        <h1 id="manualTitle"><span class="numeral">86</span> <span class="title-words">Seconds<br>to Dock</span></h1>
-        <p class="objective">Rescue the drifting astronauts and bring them home. Match their drift, reel them aboard, then enter the striped port nose-first before your oxygen runs out.</p>
-        <div class="manual-actions">
-          <button type="button" id="practice">Practice</button>
-          <button type="button" id="launch">Launch Mission</button>
-        </div>
+    </header>
+    <div class="cover-spread">
+      <section class="cover-copy">
+        <h1 id="manualTitle"><span class="numeral">86</span> <span>Seconds<br>to Dock</span></h1>
+        <p class="objective">Two astronauts adrift. One rotating port. Bring the crew home before your oxygen runs out.</p>
+        <button type="button" id="openManual" aria-haspopup="dialog" aria-controls="fieldBook">Open Instruction Manual</button>
       </section>
-      <figure class="drift-plate">
-        <figcaption>Matching drift</figcaption>
-        <canvas id="manualDiagram" width="760" height="342" role="img" aria-label="A ship and an astronaut travel right with equal velocity. Their parallel travel arrows have the same length."></canvas>
-        <p>Equal travel arrows mean the distance between you stays constant.</p>
-      </figure>
+      <canvas class="cover-seal" id="coverSeal" width="620" height="520" aria-hidden="true"></canvas>
     </div>
-    <section class="manual-controls" aria-labelledby="keysTitle">
-      <h2 id="keysTitle">Flight controls</h2>
-      <ul>
-        <li><kbd>← →</kbd> Rotate</li><li><kbd>↑</kbd> Thrust</li>
-        <li><kbd>Space</kbd> Tether</li><li><kbd>P</kbd> Pause</li><li><kbd>R</kbd> Retry</li>
-      </ul>
-    </section>
-    <aside class="manual-tip"><strong>Braking</strong><span>Point against your travel arrow and thrust to slow down.</span></aside>
+    <div class="manual-actions">
+      <button type="button" id="practice">Practice</button>
+      <button type="button" id="launch">Launch Mission</button>
+    </div>
+    <dialog class="field-book" id="fieldBook" aria-labelledby="bookTitle">
+      <header class="book-head">
+        <h2 id="bookTitle">Rescue flight manual</h2>
+        <form method="dialog"><button type="submit" autofocus>Close manual</button></form>
+      </header>
+      <div class="leaves">
+        <section class="leaf" aria-labelledby="flightSection">
+          <h3 id="flightSection">Flight &amp; interception</h3>
+          <p>Turn with <kbd>←</kbd> <kbd>→</kbd>. Hold <kbd>↑</kbd> to thrust along the nose. Release it to coast. While coasting, you can turn to face a new direction without changing your drift.</p>
+          <figure class="drift-plate">
+            <figcaption>Matching drift</figcaption>
+            <canvas id="manualDiagram" width="760" height="342" role="img" aria-label="A ship and an astronaut travel right with equal velocity. Their parallel travel arrows have the same length."></canvas>
+            <p>Equal travel arrows keep the distance between you constant.</p>
+          </figure>
+          <p>The dotted tracks end at hollow markers showing where you and the suits will coast in three seconds.</p>
+          <aside class="manual-tip"><strong>Braking</strong> Point against your travel arrow and thrust to slow down.</aside>
+        </section>
+        <section class="leaf" aria-labelledby="rescueSection">
+          <h3 id="rescueSection">Rescue &amp; return</h3>
+          <h4>Pick up the crew</h4>
+          <p>Approach an orange suit and match its drift. Aim just ahead and tap <kbd>Space</kbd>. The tether reaches three ship lengths. Its tip must touch the suit at a ship-to-suit relative speed of 18 u/s or less. A miss retracts. A seat fills when the astronaut reaches the hatch.</p>
+          <h4>Enter the striped port</h4>
+          <p>Lead the rotating opening using its amber three-second marker. Brake early. Center the whole hull between the stripes and point the nose inward, within 25° of the approach line. Coast in at 18 u/s or less relative to the port.</p>
+          <h4>Watch your reserves</h4>
+          <p>Oxygen starts at 86 units and drains faster with each passenger. Thrust uses fuel. Avoid debris, hard impacts and the flight boundary. Dock with one astronaut for <b>Rescue</b> or both for <b>Full Rescue</b>.</p>
+          <p class="quick-keys"><kbd>P</kbd> Pause or resume <span>·</span> <kbd>R</kbd> Retry this layout</p>
+        </section>
+      </div>
+    </dialog>
   </main>
   <main class="console" id="console" hidden>
     <header class="mast">

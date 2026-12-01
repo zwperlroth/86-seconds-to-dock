@@ -7,14 +7,19 @@ import { CONFIG, crewCount, fireTether, step } from './physics.js';
 // of the route. Space is a single press; coast means all arrows are released.
 const routes = [
   [
-    'right:1 space coast:172',
-    'right:27 space coast:265',
-    'right:83 thrust:30 right:3 coast:933',
+    'right:1 thrust:55 coast:550 left:120 thrust:55',
+    'right:60 space coast:276',
+    'right:38 space coast:387',
+    'left:90 thrust:37 coast:238 left:120 thrust:37',
+    'right:49 thrust:22 right:3 coast:923',
   ],
   [
-    'space coast:324',
-    'right:43 space coast:361',
-    'right:94 thrust:30 right:5 coast:735',
+    'left:6 thrust:48 coast:515 left:120 thrust:48',
+    'right:104 right:1 space coast:249',
+    'left:97 thrust:48 coast:1312 left:120 thrust:48',
+    'left:116 left:1 space coast:312',
+    'right:106 thrust:37 coast:572 left:120 thrust:37',
+    'right:80 thrust:22 right:7 coast:955',
   ],
   [
     // Pass to one side of the crossing fragment, then brake for both pickups.
@@ -24,12 +29,12 @@ const routes = [
     'left:16 thrust:30 right:4 coast:1008',
   ],
   [
-    // Intercept the outbound suit first, then return through the nearer one.
-    'left:30 thrust:59 coast:79 left:120 thrust:59',
-    'right:112 space coast:331',
-    'right:104 space coast:273',
-    'right:19 thrust:33 coast:284 left:120 thrust:33',
-    'left:72 thrust:30 right:1 coast:865',
+    'left:12 thrust:55 coast:593 left:120 thrust:55',
+    'right:112 right:3 space coast:142',
+    'left:104 thrust:55 coast:1176 left:120 thrust:55',
+    'left:80 space coast:102',
+    'right:41 thrust:37 coast:318 left:120 thrust:37',
+    'left:108 thrust:26 right:3 coast:891',
   ],
 ];
 

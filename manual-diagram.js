@@ -1,4 +1,4 @@
-import { drawCapsule, drawSuit } from './flight-art.js';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
@@ -55,3 +55,32 @@ arrow(208, 119, 96);
 ctx.fillStyle = cream;
 ctx.font = '11px monospace';
 ctx.fillText('TRAVEL', 208, 35);
+
+// A copperplate-style station engraving is also the cover's mission emblem.
+const seal = document.querySelector('#coverSeal').getContext('2d');
+seal.scale(2, 2);
+seal.translate(155, 130);
+seal.strokeStyle = '#a39270';
+seal.lineWidth = .7;
+for (const radius of [110, 114]) {
+  seal.beginPath();
+  seal.arc(0, 0, radius, 0, 2 * Math.PI);
+  seal.stroke();
+}
+for (let i = 0; i < 60; i++) {
+  seal.rotate(Math.PI / 30);
+  seal.beginPath();
+  seal.moveTo(114, 0);
+  seal.lineTo(i % 5 === 0 ? 123 : 117, 0);
+  seal.stroke();
+}
+seal.rotate(-Math.PI / 5);
+drawOrbitalPlate(seal);
+
+const openButton = document.querySelector('#openManual');
+const book = document.querySelector('#fieldBook');
+openButton.addEventListener('click', () => {
+  book.showModal();
+  book.scrollTop = 0;
+});
+book.addEventListener('close', () => openButton.focus({ preventScroll: true }));

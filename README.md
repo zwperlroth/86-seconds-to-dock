@@ -14,7 +14,7 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | P | Pause or resume |
 | R | Retry the same layout and orientation, or repeat practice |
 
-The game opens on a printed flight manual. **Launch Mission** starts the oxygen clock immediately. **New Mission** chooses one of four hand-designed layouts and a random quarter turn. Ships, astronauts, debris, velocities, and the docking opening rotate together. **Retry This Layout** restores the same starting state, including full tanks and empty seats.
+The game opens on the cover of the rescue flight manual. Choose **Open Instruction Manual** for a short illustrated guide, or start a flight directly from the cover. **Launch Mission** starts the oxygen clock immediately. **New Mission** chooses one of four hand-designed layouts and a random quarter turn. Ships, astronauts, debris, velocities, and the docking opening rotate together. **Retry This Layout** restores the same starting state, including full tanks and empty seats.
 
 - **Shared drift** — the astronauts travel together.
 - **Drifting apart** — the astronauts separate as you approach.

@@ -86,3 +86,33 @@ test('the four encounters have their distinct advertised motion', () => {
   const dx = second.x - outbound.station.x, dy = second.y - outbound.station.y;
   assert.ok(Math.hypot(dx+second.vx*6, dy+second.vy*6) > Math.hypot(dx,dy) + 20);
 });
+
+test('neither survivor can be reached by firing a tether from launch', () => {
+  const shotDuration = CONFIG.tetherRange / CONFIG.tetherSpeed;
+  for (let layout = 0; layout < 4; layout++) {
+    for (let turn = 0; turn < 4; turn++) {
+      const state = createMission({ layout, turn });
+      for (const person of state.astronauts) {
+        const distance = Math.hypot(person.x - state.x, person.y - state.y);
+        // Even turning toward the suit and allowing it to drift toward the
+        // ship for the whole extension leaves the moving tip out of reach.
+        const closingDistance = Math.hypot(person.vx, person.vy) * shotDuration;
+        const reach = CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius;
+        assert.ok(distance >= 135 && distance - closingDistance > reach);
+      }
+      fireTether(state);
+      for (let tick = 0; tick < 180; tick++) step(state, {}, CONFIG.fixedStep);
+      assert.equal(state.tether.phase, 'idle');
+      assert.equal(state.notice, 'Tether missed');
+    }
+  }
+});
+
+test('half the encounter draws put the two suits on opposite sides of the station', () => {
+  const split = Array.from({ length: 4 }, (_,layout) => createMission({ layout, turn: 0 }))
+    .filter(({ station, astronauts: [a,b] }) => {
+      const dot = (a.x - station.x) * (b.x - station.x) + (a.y - station.y) * (b.y - station.y);
+      return dot < 0 && Math.hypot(a.x-b.x, a.y-b.y) >= 330;
+    });
+  assert.equal(split.length, 2);
+});

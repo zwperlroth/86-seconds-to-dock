@@ -243,7 +243,7 @@ function paint() {
   ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
   drawStation();
   state.debris.forEach(drawDebris);
-  predict(state, '#decfae', CONFIG.shipRadius+3);
+  predict(state, '#decfae', 8);
   if (state.tether.phase !== 'idle') {
     const from = nose(state), to = tetherTip(state);
     ctx.strokeStyle = '#f6dcac'; ctx.lineWidth = 1.6;

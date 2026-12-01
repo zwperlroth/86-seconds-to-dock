@@ -1,4 +1,4 @@
-import { createState, step } from './physics.js';
+import { CONFIG, createState, step } from './physics.js';
 
 // Small speeds let the pilot turn around and see the effect well before reaching an edge.
 const firstBurnSpeed = 5;
@@ -7,6 +7,8 @@ const brakeSpeedChange = 3;
 
 export function createPractice() {
   const state = createState();
+  state.x = 778;
+  state.station.angle = -0.3;
   state.astronauts = [{ x: 633, y: 300, vx: 1, vy: 0, status: 'free' }];
   state.debris = [];
   state.practice = { stage: 'thrust', coastDistance: 0, braking: 0 };
@@ -18,7 +20,14 @@ export function practicePrompt(state) {
     case 'thrust': return 'Tap ↑ to build a little speed.';
     case 'coast': return 'Release ↑ and watch the ship coast.';
     case 'brake': return 'Release ↑. Turn until the nose points against the travel arrow, then tap ↑ and watch speed fall.';
-    case 'latch': return 'Match the astronaut’s drift, point the nose at the suit, and tap Space.';
+    case 'latch': {
+      const suit = state.astronauts[0];
+      const gap = Math.hypot(suit.x - state.x, suit.y - state.y);
+      if (gap > CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius) {
+        return 'Coast toward the astronaut. Use a short burn to close the gap.';
+      }
+      return 'Match the astronaut’s drift, point the nose at the suit, and tap Space.';
+    }
     case 'dock': return state.astronauts[0].status === 'reeling'
       ? 'Latched. Let the tether reel the astronaut aboard.'
       : 'Enter the striped port nose-first, below 18 u/s relative to the port.';

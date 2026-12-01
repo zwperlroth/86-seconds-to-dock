@@ -9,14 +9,14 @@ function body(x, y, vx, vy, radius) {
 const layouts = [
   {
     name: 'Shared drift',
-    ship: body(165, -34, 0, 0), heading: 0, portAngle: -0.3,
-    astronauts: [body(209, -34, 1.5, 2), body(207, 2, 1.5, 1.8)],
+    ship: body(139, -117, 0, 0), heading: Math.PI / 2, portAngle: -0.3,
+    astronauts: [body(185, 50, 1.5, 2), body(161, 113, 1.5, 1.8)],
     debris: [body(-172, -135, 2, -2, 7), body(-198, 112, 3, 2, 6), body(112, 190, -3, -1, 8)],
   },
   {
     name: 'Drifting apart',
-    ship: body(140, 0, 0, 0), heading: -Math.PI / 6, portAngle: -0.1,
-    astronauts: [body(200, -34, 0.5, -3), body(201, 32, 0.5, 3)],
+    ship: body(207, 0, 0, 0), heading: -Math.PI / 2, portAngle: -0.1,
+    astronauts: [body(150, -174, 0.5, -2.8), body(146, 174, 0.5, 2.8)],
     debris: [body(48, -170, -3.5, 2, 6), body(-191, 69, 2, -2, 8), body(153, 195, -2, 0, 6)],
   },
   {
@@ -28,8 +28,8 @@ const layouts = [
   },
   {
     name: 'Outbound survivor',
-    ship: body(142, 52, 0, 0), heading: 0, portAngle: 0.1,
-    astronauts: [body(181, 52, 0, 1.5), body(211, -52, 4.2, -1)],
+    ship: body(0, 216, 0, 0), heading: 0, portAngle: 2.0,
+    astronauts: [body(-182, 130, 0.5, 0.35), body(184, 131, 4, 1)],
     debris: [body(17, -207, -3, 1, 8), body(-176, -84, -1.5, 2, 7), body(113, 206, -2, -0.5, 6)],
   },
 ];

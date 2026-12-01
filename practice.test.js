@@ -24,18 +24,21 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   const s = createPractice();
   assert.equal(s.astronauts.length, 1);
   assert.equal(s.debris.length, 0);
+  assert.ok(Math.hypot(s.x - s.astronauts[0].x, s.y - s.astronauts[0].y) >
+    CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius);
   assert.equal(fireTether(s), false);
   fly(s, 0.25);
   assert.equal(s.practice.stage, 'thrust');
   flyThroughBrake(s);
+  fly(s, 0.16, { up: true });
+  fly(s, 7);
   fireTether(s);
   assert.equal(s.practice.stage, 'latch', 'Firing alone has not caught anyone');
   fly(s, 0.6);
   assert.equal(s.astronauts[0].status, 'reeling');
   assert.equal(s.practice.stage, 'dock');
-  fly(s, 2);
+  fly(s, 4);
   assert.equal(crewCount(s), 1);
-  fly(s, 0.16, { up: true });
   fly(s, 14);
   assert.equal(s.result, 'Practice complete', s.reason || s.notice);
   assert.equal(s.practice.stage, 'complete');
