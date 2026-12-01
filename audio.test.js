@@ -86,3 +86,42 @@ test('a missing audio device leaves game transitions available', () => {
   audio.begin(true); audio.engine(true); audio.latch(); audio.board(); audio.warning();
   audio.setPaused(true); audio.setPaused(false); audio.setMuted(false); audio.stop();
 });
+
+test('a rejected launch can be unlocked by the sound button and resumes a single score', async () => {
+  const { ctx, live } = clock();
+  ctx.state = 'suspended';
+  ctx.resume = async () => { throw new Error('Playback needs a gesture'); };
+  const audio = createFlightAudio(() => ctx);
+  audio.begin(true);
+  await Promise.resolve();
+  assert.equal(audio.outputState(), 'blocked');
+  audio.engine(true);
+  audio.latch();
+  assert.equal(live().length, 0);
+
+  ctx.resume = async () => { ctx.state = 'running'; ctx.onstatechange(); };
+  audio.setMuted(false);
+  await Promise.resolve();
+  assert.equal(audio.outputState(), 'running');
+  assert.equal(live().length, 1);
+  assert.equal(live()[0].buffer.duration, 40);
+  audio.enable();
+  assert.equal(live().length, 1);
+  audio.latch();
+  assert.equal(live().length, 2);
+});
+
+test('a late unlock cannot restart music after the mission ends', async () => {
+  const { ctx, live } = clock();
+  ctx.state = 'suspended';
+  let release;
+  ctx.resume = () => new Promise(resolve => { release = resolve; });
+  const audio = createFlightAudio(() => ctx);
+  audio.begin(true);
+  audio.stop();
+  ctx.state = 'running';
+  ctx.onstatechange();
+  release();
+  await Promise.resolve();
+  assert.equal(live().length, 0);
+});

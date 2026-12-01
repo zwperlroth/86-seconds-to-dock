@@ -21,6 +21,8 @@ const BARS = [
 const RATE = 16000;
 const BEAT = 60 / 96;
 const TAU = 2 * Math.PI;
+// Leave headroom for simultaneous music, motor and rescue cues.
+const OUTPUT_GAIN = 1.65;
 
 function samples(ctx, seconds, write) {
   const buffer = ctx.createBuffer(1, Math.round(seconds * RATE), RATE);
@@ -75,7 +77,7 @@ function engine(ctx) {
       low += .08 * (noise() - low);
       const seam = Math.min(1, i / 160, (out.length - 1 - i) / 160);
       out[i] = .085 * Math.sin(TAU * 45 * t) +
-        .032 * Math.sin(TAU * 90 * t) + seam * .28 * low;
+        .032 * Math.sin(TAU * 90 * t) + .045 * Math.sin(TAU * 180 * t) + seam * .28 * low;
     }
   });
 }
@@ -101,7 +103,7 @@ const recipes = {
   },
 };
 
-// Audio is unlocked only by begin(), invoked by a launch/try-again gesture.
+// Launch, flight inputs and the sound control can all unlock browser audio.
 // A single looped buffer avoids timer drift and gives resume a precise offset.
 export function createFlightAudio(makeContext = () => {
   const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -125,7 +127,7 @@ export function createFlightAudio(makeContext = () => {
     music = motor = null;
   }
   function play(name, loop = false, offset = 0) {
-    if (!ctx || !active || paused) return null;
+    if (ctx?.state !== 'running' || !active || paused) return null;
     if (!buffers.has(name)) buffers.set(name, recipes[name](ctx));
     const source = ctx.createBufferSource();
     source.buffer = buffers.get(name);
@@ -143,29 +145,45 @@ export function createFlightAudio(makeContext = () => {
     music = play('score', true, musicOffset);
     if (music) musicStart = ctx.currentTime;
   }
-  function unlock() {
+  function syncOutput() {
+    if (active && !paused && timed && !music && ctx?.state === 'running') startScore();
+  }
+  function enable() {
+    if (!active || paused) return;
     try {
-      if (!ctx) {
+      if (!ctx || ctx.state === 'closed') {
+        clearVoices();
         ctx = makeContext();
         if (!ctx) return;
         master = ctx.createGain();
-        master.gain.value = muted ? 0 : .72;
+        master.gain.value = muted ? 0 : OUTPUT_GAIN;
         master.connect(ctx.destination);
+        ctx.onstatechange = syncOutput;
       }
-      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (ctx.state === 'running') syncOutput();
+      else {
+        // A browser may defer or reject the launch gesture. A later explicit
+        // gesture can retry; never queue stale sound effects while locked.
+        ctx.resume().then(syncOutput, () => {});
+      }
     } catch {
-      ctx = null;
+      // Device creation can fail; the next gesture may find an output device.
+      if (!master) ctx = null;
     }
   }
   return {
+    enable,
+    outputState() {
+      if (muted) return 'muted';
+      return ctx?.state === 'running' ? 'running' : 'blocked';
+    },
     begin(isTimed) {
       clearVoices();
-      unlock();
       active = true;
       timed = isTimed;
       paused = false;
       musicOffset = 0;
-      if (timed) startScore();
+      enable();
     },
     setPaused(next) {
       if (!active || paused === next) return;
@@ -174,8 +192,7 @@ export function createFlightAudio(makeContext = () => {
         if (music) musicOffset = (musicOffset + ctx.currentTime - musicStart) % music.buffer.duration;
         clearVoices();
       } else {
-        unlock();
-        if (timed) startScore();
+        enable();
       }
     },
     stop() {
@@ -195,7 +212,8 @@ export function createFlightAudio(makeContext = () => {
     warning() { if (timed) play('warning'); },
     setMuted(next) {
       muted = next;
-      if (master) master.gain.setTargetAtTime(muted ? 0 : .72, ctx.currentTime, .008);
+      if (master) master.gain.setTargetAtTime(muted ? 0 : OUTPUT_GAIN, ctx.currentTime, .008);
+      if (!muted) enable();
     },
   };
 }

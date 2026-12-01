@@ -22,7 +22,7 @@ let selection = null;
 let previousTime = null;
 let accumulator = 0;
 let burnTicks = 0;
-let muted = false;
+let soundLabel = '';
 const sound = createFlightAudio();
 
 function clearInput() {
@@ -88,11 +88,17 @@ function suspend() {
   }
   clearInput();
 }
+function updateSoundControl() {
+  const output = sound.outputState();
+  const label = output === 'running' ? 'Sound on' : output === 'muted' ? 'Sound off' : 'Enable sound';
+  if (soundLabel === label) return;
+  soundLabel = label;
+  hud.soundToggle.textContent = label;
+  hud.soundToggle.setAttribute('aria-pressed', String(output === 'running'));
+}
 function toggleSound() {
-  muted = !muted;
-  sound.setMuted(muted);
-  hud.soundToggle.textContent = muted ? 'Sound off' : 'Sound on';
-  hud.soundToggle.setAttribute('aria-pressed', String(!muted));
+  sound.setMuted(sound.outputState() === 'running');
+  updateSoundControl();
   if (state && !state.paused && !state.ended) canvas.focus({ preventScroll: true });
 }
 hud.soundToggle.addEventListener('click', toggleSound);
@@ -105,6 +111,7 @@ window.addEventListener('keydown', event => {
   if (event.key in keys || event.code === 'Space') {
     event.preventDefault();
     if (event.repeat) return;
+    if (sound.outputState() === 'blocked') sound.enable();
     if (event.code === 'Space') fireTether(state);
     if (event.key in keys) input[keys[event.key]] = true;
   }
@@ -285,6 +292,7 @@ function flightNotice() {
 }
 
 function readouts() {
+  updateSoundControl();
   const count = crewCount(state);
   const pct = Math.ceil(state.oxygen / CONFIG.oxygenCapacity * 100);
   hud.velocity.textContent = vectorText(state.vx,state.vy,'u/s');
