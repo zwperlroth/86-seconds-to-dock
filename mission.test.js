@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CONFIG, createState, crewCount, fireTether, oxygenRate, oxygenSeconds,
+  portPosition, step,
+} from './physics.js';
+
+const dt = CONFIG.fixedStep;
+function fly(state, seconds, controls = {}) {
+  for (let tick = 0; tick < Math.round(seconds / dt); tick++) step(state, controls, dt);
+}
+function near(actual, expected, tolerance = 1e-7) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `Expected ${expected}, got ${actual}`);
+}
+
+function stationApproach({ passengers = 1, offset = 0, heading = Math.PI, speed = 12 } = {}) {
+  const state = createState();
+  state.station.angle = 0;
+  state.debris = [];
+  state.astronauts.forEach((person, index) => {
+    Object.assign(person, { x: 200 + index * 50, y: 100, vx: 0, vy: 0 });
+    if (index < passengers) person.status = 'boarded';
+  });
+  Object.assign(state, {
+    x: state.station.x + CONFIG.stationRadius + CONFIG.shipRadius + 1,
+    y: state.station.y + offset,
+    heading, vx: -speed, vy: CONFIG.stationRadius * CONFIG.stationTurnRate,
+  });
+  return state;
+}
+
+test('full tank reads 86 seconds; onboard crew immediately change the survival estimate', () => {
+  const state = createState();
+  near(oxygenSeconds(state), 86);
+  near(oxygenRate(state), 1);
+  state.oxygen = 46;
+  near(oxygenSeconds(state), 46);
+  state.astronauts[0].status = 'boarded';
+  near(oxygenSeconds(state), 40);
+  near(oxygenRate(state), 1.15);
+  fly(state, 1);
+  near(state.oxygen, 44.85);
+  state.astronauts[1].status = 'boarded';
+  near(oxygenRate(state), 1.30);
+  fly(state, 1);
+  near(state.oxygen, 43.55);
+});
+
+test('a moving port reaches its predicted position after three seconds', () => {
+  const state = createState();
+  const initial = portPosition(state);
+  const forecast = portPosition(state, 3);
+  assert.ok(Math.hypot(forecast.x - initial.x, forecast.y - initial.y) > 1);
+  fly(state, 3);
+  const actual = portPosition(state);
+  near(actual.x, forecast.x);
+  near(actual.y, forecast.y);
+});
+
+for (const [passengers, result] of [[1, 'Rescue'], [2, 'Full Rescue'], [0, null]]) {
+  test(`a nose-first approach docks with ${passengers} aboard`, () => {
+    const state = stationApproach({ passengers });
+    fly(state, 0.35);
+    assert.equal(state.ended, false, 'The nose alone cannot complete docking');
+    fly(state, 2);
+    assert.equal(state.ended, true);
+    if (result) assert.equal(state.result, result);
+    else assert.ok(!['Rescue', 'Full Rescue'].includes(state.result));
+    assert.ok(state.reason);
+    assert.equal(crewCount(state), passengers);
+  });
+}
+
+for (const [description, setup] of [
+  ['stern-first', { heading: 0 }],
+  ['side-clipping', { offset: 12 }],
+]) {
+  test(`gentle ${description} station contact bumps the craft clear`, () => {
+    const state = stationApproach(setup);
+    fly(state, 2.5);
+    assert.equal(state.ended, false);
+    assert.ok(state.vx > 0, 'Ship must be pushed away from the port');
+  });
+}
+
+test('striking the station at high speed ends the mission', () => {
+  const state = stationApproach({ speed: 65, offset: 45 });
+  fly(state, 1.5);
+  assert.equal(state.ended, true);
+  assert.match(state.reason, /station|impact/i);
+});
+
+test('drifting debris moves and a fragment striking the ship ends the run', () => {
+  const state = createState();
+  assert.ok(state.debris.length >= 2);
+  const fragment = state.debris[0];
+  Object.assign(fragment, { x: state.x - 40, y: state.y, vx: 45, vy: 0 });
+  fly(state, 0.2);
+  assert.ok(fragment.x > state.x - 40);
+  fly(state, 1);
+  assert.equal(state.ended, true);
+  assert.match(state.reason, /debris/i);
+});
+
+test('oxygen depletion and crossing the flight boundary have distinct terminal reasons', () => {
+  const empty = createState();
+  empty.oxygen = dt / 2;
+  fly(empty, 0.1);
+  assert.equal(empty.ended, true);
+  near(empty.oxygen, 0);
+  assert.match(empty.reason, /oxygen/i);
+  const outside = createState();
+  outside.x = CONFIG.width - CONFIG.boundaryInset - CONFIG.shipRadius;
+  outside.vx = 10;
+  step(outside, {}, dt);
+  assert.equal(outside.ended, true);
+  assert.match(outside.reason, /boundary/i);
+});
+
+test('one lost astronaut leaves a rescue possible; losing the second ends the mission', () => {
+  const state = createState();
+  state.debris = [];
+  Object.assign(state, { x: 160, y: 100, vx: 70, vy: 0 });
+  state.astronauts.forEach((person, index) => {
+    Object.assign(person, { x: state.x + 30 + index * 80, y: state.y, vx: 0, vy: 0 });
+  });
+  fly(state, 0.4);
+  assert.equal(state.astronauts[0].status, 'dead');
+  assert.equal(state.ended, false);
+  fly(state, 1.5);
+  assert.equal(state.astronauts[1].status, 'dead');
+  assert.equal(state.ended, true);
+  assert.match(state.reason, /astronaut|crew/i);
+});
+
+test('empty fuel still permits coasting, steering, and tether rescue', () => {
+  const state = createState();
+  state.fuel = 0;
+  state.vx = 2;
+  const { x, vx, heading } = state;
+  fireTether(state);
+  fly(state, 2, { up: true });
+  assert.equal(crewCount(state), 1);
+  near(state.x, x + vx * 2);
+  near(state.vx, vx);
+  fly(state, 0.25, { right: true, up: true });
+  near(state.heading - heading, CONFIG.turnRate * 0.25);
+  near(state.vx, vx);
+  near(state.vy, 0);
+});
+
+test('complete default mission through Space, rotation, thrust, and coast', () => {
+  const state = createState();
+  fireTether(state);
+  fly(state, 1.5);
+  assert.equal(crewCount(state), 1);
+  const target = state.astronauts[1];
+  const aim = Math.atan2(target.y - state.y, target.x - state.x);
+  fly(state, -aim / CONFIG.turnRate, { left: true });
+  fireTether(state);
+  fly(state, 2);
+  assert.equal(crewCount(state), 2);
+  fly(state, (Math.PI + state.heading) / CONFIG.turnRate, { left: true });
+  fly(state, 0.16, { up: true });
+  fly(state, 12);
+  assert.equal(state.result, 'Full Rescue', state.reason || state.notice);
+  assert.ok(state.oxygen > 0 && state.fuel > 0);
+});
+
+test('dock speed uses the rotating port’s velocity on both sides of the cutoff', () => {
+  const matched = stationApproach({ speed: CONFIG.dockSpeed - 0.002 });
+  assert.ok(Math.hypot(matched.vx, matched.vy) > CONFIG.dockSpeed);
+  fly(matched, 2);
+  assert.equal(matched.result, 'Rescue', matched.reason);
+
+  const opposed = stationApproach({ speed: CONFIG.dockSpeed - 0.05 });
+  opposed.vy = -1;
+  assert.ok(Math.hypot(opposed.vx, opposed.vy) < CONFIG.dockSpeed);
+  fly(opposed, 2);
+  assert.ok(opposed.ended);
+  assert.match(opposed.reason, /impact|station/i);
+  assert.ok(!['Rescue', 'Full Rescue'].includes(opposed.result));
+});

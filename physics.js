@@ -6,16 +6,58 @@ export const CONFIG = Object.freeze({
   astronautRadius: 5, tetherRange: 3 * (shipRadius + noseOffset),
   tetherSpeed: 120, retractSpeed: 160, reelSpeed: 24,
   latchSpeed: 18, fatalHullSpeed: 26, predictionSeconds: 3,
+  oxygenCapacity: 86, baseOxygenRate: 1, passengerOxygenRate: 0.15,
+  stationRadius: 100, stationTurnRate: 0.014, portHalfWidth: 18,
+  dockAngle: 25 * Math.PI / 180, dockSpeed: 18, bumpSpeed: 7,
   thrust: 65, turnRate: Math.PI, fuelCapacity: 100, fuelBurnRate: 5,
   fixedStep: 1 / 120, maxFrameTime: 0.25,
 });
 export function createState() {
-  return { x: CONFIG.width / 2, y: CONFIG.height / 2, vx: 0, vy: 0,
-    ax: 0, ay: 0, heading: 0, fuel: CONFIG.fuelCapacity, oxygen: 100,
-    paused: false, ended: false, notice: '',
-    astronaut: { x: CONFIG.width / 2 + 40, y: CONFIG.height / 2,
-      vx: 2, vy: 0, status: 'free' },
-    tether: { phase: 'idle', length: 0, angle: 0 } };
+  return {
+    x: 670, y: 300, vx: 0, vy: 0, ax: 0, ay: 0, heading: 0,
+    fuel: CONFIG.fuelCapacity, oxygen: CONFIG.oxygenCapacity,
+    paused: false, ended: false, notice: '', reason: '', result: '',
+    station: { x: CONFIG.width / 2, y: CONFIG.height / 2, angle: -0.18,
+      angularVelocity: CONFIG.stationTurnRate },
+    astronauts: [
+      { x: 710, y: 300, vx: 2, vy: 0, status: 'free' },
+      { x: 704, y: 262, vx: 0.3, vy: 0.4, status: 'free' },
+    ],
+    debris: [
+      { x: 222, y: 139, vx: 6, vy: -1.5, radius: 6 },
+      { x: 770, y: 481, vx: -5.5, vy: 1, radius: 8 },
+      { x: 304, y: 408, vx: -3, vy: -3.5, radius: 7 },
+    ],
+    tether: { phase: 'idle', length: 0, angle: 0, target: -1 },
+  };
+}
+
+export function crewCount(state) {
+  return state.astronauts.filter(person => person.status === 'boarded').length;
+}
+
+export function oxygenRate(state) {
+  return CONFIG.baseOxygenRate + CONFIG.passengerOxygenRate * crewCount(state);
+}
+
+export function oxygenSeconds(state) {
+  return state.oxygen / oxygenRate(state);
+}
+
+export function portPosition(state, seconds = 0) {
+  const { station } = state;
+  const angle = station.angle + seconds * station.angularVelocity;
+  const dx = CONFIG.stationRadius * Math.cos(angle);
+  const dy = CONFIG.stationRadius * Math.sin(angle);
+  return { x: station.x + dx, y: station.y + dy, angle,
+    vx: -dy * station.angularVelocity, vy: dx * station.angularVelocity };
+}
+
+function endMission(state, reason, result = 'Mission unsuccessful') {
+  state.ended = true;
+  state.reason = reason;
+  state.result = result;
+  state.ax = state.ay = 0;
 }
 export function acceleration(state, input) {
   const active = input.up && state.fuel > 0 && !state.paused && !state.ended;
@@ -27,6 +69,10 @@ export function togglePause(state) {
 }
 export function step(state, input, dt) {
   if (state.paused || state.ended) return;
+  // A boarding event splits this tick into time before and after arrival.
+  const oldRate = oxygenRate(state);
+  const boardTime = state.tether.phase === 'reeling'
+    ? Math.min(dt, state.tether.length / CONFIG.reelSpeed) : dt;
   const oldShip = { x: state.x, y: state.y };
   const oldTip = tetherTip(state);
   state.heading = (state.heading + ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * CONFIG.turnRate * dt) % (Math.PI * 2);
@@ -40,11 +86,31 @@ export function step(state, input, dt) {
   state.fuel = Math.max(0, state.fuel - CONFIG.fuelBurnRate * burnTime);
   Object.assign(state, acceleration(state, input));
   advanceRescue(state, oldShip, oldTip, dt);
+  state.station.angle += state.station.angularVelocity * dt;
+  state.oxygen = Math.max(0, state.oxygen - oldRate * boardTime - oxygenRate(state) * (dt - boardTime));
+  if (state.oxygen < 1e-9) {
+    state.oxygen = 0;
+    endMission(state, 'Oxygen depleted');
+    return;
+  }
+  if (state.astronauts.every(person => person.status === 'dead')) {
+    endMission(state, 'Both astronauts lost');
+    return;
+  }
   const edge = CONFIG.boundaryInset + CONFIG.shipRadius;
   if (state.x < edge || state.x > CONFIG.width - edge || state.y < edge || state.y > CONFIG.height - edge) {
-    state.ended = true;
-    state.ax = state.ay = 0;
+    endMission(state, 'Flight boundary crossed');
+    return;
   }
+  for (const fragment of state.debris) {
+    const start = { x: fragment.x, y: fragment.y };
+    drift(fragment, fragment.radius, dt);
+    if (contactTime(oldShip, state, start, fragment, CONFIG.shipRadius + fragment.radius) !== Infinity) {
+      endMission(state, 'Debris strike');
+      return;
+    }
+  }
+  checkStation(state, oldShip, dt);
 }
 
 export function nose(ship) {
@@ -53,17 +119,20 @@ export function nose(ship) {
 }
 
 export function tetherTip(state) {
-  const { tether, astronaut } = state;
-  if (tether.phase === 'reeling') return { x: astronaut.x, y: astronaut.y };
+  const { tether } = state;
+  if (tether.phase === 'reeling') {
+    const astronaut = state.astronauts[tether.target];
+    return { x: astronaut.x, y: astronaut.y };
+  }
   const hatch = nose(state);
   return { x: hatch.x + tether.length * Math.cos(tether.angle),
     y: hatch.y + tether.length * Math.sin(tether.angle) };
 }
 
 export function fireTether(state) {
-  if (state.paused || state.ended || state.astronaut.status !== 'free' ||
+  if (state.paused || state.ended || !state.astronauts.some(person => person.status === 'free') ||
       state.tether.phase !== 'idle') return false;
-  state.tether = { phase: 'extending', length: 0, angle: state.heading };
+  state.tether = { phase: 'extending', length: 0, angle: state.heading, target: -1 };
   state.notice = '';
   return true;
 }
@@ -84,15 +153,10 @@ function contactTime(start, end, targetStart, targetEnd, radius) {
   return fraction <= 1 ? fraction : Infinity;
 }
 
-function hitHull(state, oldShip, oldAstronaut, fraction, speed, dt) {
-  const astronaut = state.astronaut;
+function hitHull(state, astronaut, oldShip, oldAstronaut, fraction, speed, dt) {
   if (speed > CONFIG.fatalHullSpeed) {
     astronaut.status = 'dead';
-    state.tether.phase = 'idle';
-    state.tether.length = 0;
-    state.ended = true;
-    state.ax = state.ay = 0;
-    state.notice = 'Fatal hull collision';
+    state.notice = 'Astronaut lost in hull collision';
     return;
   }
   const x = oldAstronaut.x - oldShip.x +
@@ -112,54 +176,130 @@ function hitHull(state, oldShip, oldAstronaut, fraction, speed, dt) {
   astronaut.y = state.y + ny * separation + (astronaut.vy - state.vy) * remaining;
 }
 
+function drift(body, radius, dt) {
+  const edge = CONFIG.boundaryInset + radius;
+  body.x += body.vx * dt;
+  body.y += body.vy * dt;
+  if (body.x < edge || body.x > CONFIG.width - edge) {
+    body.vx = body.x < edge ? Math.abs(body.vx) : -Math.abs(body.vx);
+    body.x = Math.min(CONFIG.width - edge, Math.max(edge, body.x));
+  }
+  if (body.y < edge || body.y > CONFIG.height - edge) {
+    body.vy = body.y < edge ? Math.abs(body.vy) : -Math.abs(body.vy);
+    body.y = Math.min(CONFIG.height - edge, Math.max(edge, body.y));
+  }
+}
+
 function advanceRescue(state, oldShip, oldTip, dt) {
-  const { astronaut, tether } = state;
-  if (astronaut.status === 'boarded' || astronaut.status === 'dead') return;
-  if (astronaut.status === 'reeling') {
+  const { tether, astronauts } = state;
+  const oldLength = tether.length;
+  if (tether.phase === 'reeling') {
+    const person = astronauts[tether.target];
     const hatch = nose(state);
     tether.length = Math.max(0, tether.length - CONFIG.reelSpeed * dt);
-    astronaut.x = hatch.x + tether.length * Math.cos(tether.angle);
-    astronaut.y = hatch.y + tether.length * Math.sin(tether.angle);
+    person.x = hatch.x + tether.length * Math.cos(tether.angle);
+    person.y = hatch.y + tether.length * Math.sin(tether.angle);
     if (tether.length === 0) {
-      astronaut.status = 'boarded';
+      person.status = 'boarded';
       tether.phase = 'idle';
+      tether.target = -1;
       state.notice = 'Astronaut aboard';
     }
-    return;
-  }
-
-  const oldAstronaut = { x: astronaut.x, y: astronaut.y };
-  astronaut.x += astronaut.vx * dt;
-  astronaut.y += astronaut.vy * dt;
-  const speed = Math.hypot(state.vx - astronaut.vx, state.vy - astronaut.vy);
-  const hullHit = contactTime(oldShip, state, oldAstronaut, astronaut,
-    CONFIG.shipRadius + CONFIG.astronautRadius);
-
-  if (tether.phase === 'extending') {
-    const oldLength = tether.length;
+  } else if (tether.phase === 'extending') {
     tether.length = Math.min(CONFIG.tetherRange, oldLength + CONFIG.tetherSpeed * dt);
-    const tipHit = contactTime(oldTip, tetherTip(state), oldAstronaut, astronaut, CONFIG.astronautRadius);
-    if (tipHit < hullHit) {
-      if (speed <= CONFIG.latchSpeed) {
-        const hatch = nose(state);
-        tether.length = Math.hypot(astronaut.x - hatch.x, astronaut.y - hatch.y);
-        tether.angle = Math.atan2(astronaut.y - hatch.y, astronaut.x - hatch.x);
-        tether.phase = 'reeling';
-        astronaut.status = 'reeling';
-        state.notice = 'Reeling in';
-        return;
-      }
-      tether.length = oldLength + (tether.length - oldLength) * tipHit;
-      tether.phase = 'retracting';
-      state.notice = 'Too fast to latch';
-    } else if (tether.length >= CONFIG.tetherRange) {
-      tether.phase = 'retracting';
-      state.notice = 'Tether missed';
-    }
   } else if (tether.phase === 'retracting') {
     tether.length = Math.max(0, tether.length - CONFIG.retractSpeed * dt);
     if (tether.length === 0) tether.phase = 'idle';
   }
 
-  if (hullHit !== Infinity) hitHull(state, oldShip, oldAstronaut, hullHit, speed, dt);
+  const events = [];
+  const tip = tetherTip(state);
+  astronauts.forEach((person, index) => {
+    if (person.status !== 'free') return;
+    const start = { x: person.x, y: person.y };
+    drift(person, CONFIG.astronautRadius, dt);
+    const hull = contactTime(oldShip, state, start, person, CONFIG.shipRadius + CONFIG.astronautRadius);
+    if (hull !== Infinity) events.push({ time: hull, kind: 'hull', index, start });
+    if (tether.phase === 'extending') {
+      const hit = contactTime(oldTip, tip, start, person, CONFIG.astronautRadius);
+      if (hit !== Infinity) events.push({ time: hit, kind: 'tip', index });
+    }
+  });
+
+  // A shot can reach two suits in one tick. Resolve the earliest physical contact first.
+  for (const event of events.sort((a, b) => a.time - b.time)) {
+    const person = astronauts[event.index];
+    if (person.status !== 'free') continue;
+    const speed = Math.hypot(state.vx - person.vx, state.vy - person.vy);
+    if (event.kind === 'hull') {
+      hitHull(state, person, oldShip, event.start, event.time, speed, dt);
+    } else if (tether.phase === 'extending') {
+      if (speed > CONFIG.latchSpeed) {
+        tether.length = oldLength + (tether.length - oldLength) * event.time;
+        tether.phase = 'retracting';
+        state.notice = 'Too fast to latch';
+      } else {
+        const hatch = nose(state);
+        tether.length = Math.hypot(person.x - hatch.x, person.y - hatch.y);
+        tether.angle = Math.atan2(person.y - hatch.y, person.x - hatch.x);
+        tether.target = event.index;
+        tether.phase = 'reeling';
+        person.status = 'reeling';
+        state.notice = 'Reeling in';
+      }
+    }
+  }
+  if (tether.phase === 'extending' && tether.length >= CONFIG.tetherRange) {
+    tether.phase = 'retracting';
+    state.notice = 'Tether missed';
+  }
+}
+
+function checkStation(state, oldShip, dt) {
+  const { station } = state;
+  const contactRadius = CONFIG.stationRadius + CONFIG.shipRadius;
+  if (contactTime(oldShip, state, station, station, contactRadius) === Infinity) return;
+
+  const dx = state.x - station.x;
+  const dy = state.y - station.y;
+  const range = Math.hypot(dx, dy);
+  const port = portPosition(state);
+  const nx = Math.cos(port.angle);
+  const ny = Math.sin(port.angle);
+  const depth = dx * nx + dy * ny;
+  const lateral = -dx * ny + dy * nx;
+  const clearsWalls = depth > 0 && Math.abs(lateral) + CONFIG.shipRadius <= CONFIG.portHalfWidth;
+  // Rotational velocity at solid-ring contact differs from that at the port.
+  const surfaceVx = clearsWalls ? port.vx : -dy * station.angularVelocity;
+  const surfaceVy = clearsWalls ? port.vy : dx * station.angularVelocity;
+  const relativeX = state.vx - surfaceVx;
+  const relativeY = state.vy - surfaceVy;
+  if (Math.hypot(relativeX, relativeY) > CONFIG.dockSpeed) {
+    endMission(state, 'High-speed station impact');
+    return;
+  }
+
+  const facingIn = Math.cos(state.heading - port.angle - Math.PI) >= Math.cos(CONFIG.dockAngle);
+  if (clearsWalls && facingIn) {
+    const oldAngle = port.angle - dt * station.angularVelocity;
+    const oldDepth = (oldShip.x - station.x) * Math.cos(oldAngle) +
+      (oldShip.y - station.y) * Math.sin(oldAngle);
+    const innerPlane = CONFIG.stationRadius - CONFIG.shipRadius;
+    if (oldDepth >= innerPlane && depth <= innerPlane && relativeX * nx + relativeY * ny < 0) {
+      const crew = crewCount(state);
+      const outcome = ['Mission unsuccessful', 'Rescue', 'Full Rescue'][crew];
+      endMission(state, crew ? 'Docked at the station' : 'Docked without crew', outcome);
+    }
+    return;
+  }
+
+  const outX = range ? dx / range : nx;
+  const outY = range ? dy / range : ny;
+  state.x = station.x + outX * (contactRadius + 0.1);
+  state.y = station.y + outY * (contactRadius + 0.1);
+  const normalSpeed = relativeX * outX + relativeY * outY;
+  const impulse = Math.max(0, CONFIG.bumpSpeed - normalSpeed);
+  state.vx += impulse * outX;
+  state.vy += impulse * outY;
+  state.notice = 'Station bump · Align nose with the striped port';
 }

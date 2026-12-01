@@ -1,17 +1,50 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>86 Seconds to Dock — Rescue Practice</title><link rel="stylesheet" href="./style.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131411">
+  <title>86 Seconds to Dock</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
 <body>
-<header><div><span class="eyebrow">RICE COMP 101 / RESCUE PRACTICE</span><h1>86 Seconds to Dock</h1></div><span id="status">FREE FLIGHT</span></header>
-<main>
-<section class="telemetry" aria-label="Flight telemetry">
-<div><span>VELOCITY</span><strong id="velocity"></strong></div><div><span>ACCELERATION</span><strong id="acceleration"></strong></div><div><span>OXYGEN</span><strong id="oxygen">100%</strong></div><div><span>FUEL</span><strong id="fuel"></strong></div>
-<div><span>RESCUE SEAT</span><strong id="seat">0 / 1</strong></div>
-</section>
-<div class="viewport"><canvas id="flight" width="1000" height="600" aria-label="Overhead flight arena. Use Left and Right to turn, Up to thrust, Space to fire, R to reset, and P to pause."></canvas>
-<div id="overlay" hidden><div class="dialog"><span class="eyebrow">RESCUE PRACTICE</span><h2 id="message"></h2><p id="detail"></p><button id="resume">Resume flight</button><button id="restart">Restart flight</button></div></div></div>
-<div class="readout"><span id="notice" role="status"></span><span>○ &nbsp;+3 s coast</span></div>
-</main>
-<footer><div><kbd>←</kbd> <kbd>→</kbd> Rotate <kbd>↑</kbd> Thrust <kbd>Space</kbd> Fire tether <kbd>P</kbd> Pause <kbd>R</kbd> Reset practice</div><p>Press R, then Space for your first pickup. Aim the nose at the amber suit and match its drift.</p></footer>
-<script type="module" src="./game.js"></script>
-</body></html>
+  <main class="console">
+    <header class="mast">
+      <span class="insignia" aria-hidden="true">✦</span>
+      <span class="course">Rice COMP 101 <b>/</b> Orbital Rescue</span>
+      <span class="rule"></span>
+      <h1><em>86</em> Seconds to Dock</h1>
+    </header>
+    <div class="scope">
+      <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the two drifting astronauts and dock at the striped opening."></canvas>
+      <section class="instruments" aria-label="Flight instruments">
+        <h2>Flight telemetry <i aria-hidden="true"></i></h2>
+        <dl>
+          <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
+          <div><dt>Acceleration</dt><dd id="acceleration">0 u/s²</dd></div>
+          <div><dt>Oxygen</dt><dd><span id="oxygen">100%</span> <small>/</small> <span id="remaining">86 s</span></dd></div>
+          <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
+        </dl>
+        <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
+      </section>
+      <div class="overlay" id="overlay" hidden>
+        <section class="dialog" role="dialog" aria-labelledby="message">
+          <div class="strip"></div><p class="overline" id="report">Flight report</p>
+          <h2 id="message">Orbital rescue</h2><p id="detail"></p>
+          <dl id="results" hidden>
+            <div><dt>Crew returned</dt><dd id="returned"></dd></div>
+            <div><dt>Oxygen</dt><dd id="finalOxygen"></dd></div>
+            <div><dt>Fuel</dt><dd id="finalFuel"></dd></div>
+          </dl>
+          <div class="buttons"><button id="resume">Resume flight</button><button id="restart">Retry</button></div>
+        </section>
+      </div>
+    </div>
+    <div class="comms"><span id="status">Standby</span><span id="notice" role="status"></span><span class="legend">◌ &nbsp;+3 s coast</span></div>
+    <footer aria-label="Keyboard controls">
+      <span><kbd>← →</kbd> Rotate</span><span><kbd>↑</kbd> Thrust</span><span><kbd>Space</kbd> Tether</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span>
+    </footer>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

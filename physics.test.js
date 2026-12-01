@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, createState, step, togglePause, acceleration } from './physics.js';
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
-// Keep the astronaut clear of the flight-only test trajectories.
+// Isolate the upper flight lane from mission traffic.
 function flightState() {
  const state = createState();
- state.astronaut.y = 100;
+ Object.assign(state, {x: 200, y: 100, heading: 0, vx: 0, vy: 0});
+ state.astronauts.forEach(person => { person.y = 500; });
+ state.debris = [];
  return state;
 }
 function advance(s,input,seconds) { for(let i=0;i<Math.round(seconds/CONFIG.fixedStep);i++) step(s,input,CONFIG.fixedStep); }
@@ -13,17 +15,17 @@ test('accelerate right, release, rotate left, retain rightward drift, then brake
  const s=flightState(); advance(s,{up:true},1); near(s.vx,65); near(s.vy,0);
  const fuel=s.fuel, x=s.x; advance(s,{left:true},1);
  near(Math.abs(s.heading),Math.PI); near(s.vx,65); near(s.vy,0); near(s.x-x,65); near(s.fuel,fuel); near(s.ax,0); near(s.ay,0);
- advance(s,{up:true},0.5); near(s.vx,32.5); near(s.vy,0); assert.ok(s.fuel<fuel); near(s.oxygen,100);
+ advance(s,{up:true},0.5); near(s.vx,32.5); near(s.vy,0); assert.ok(s.fuel<fuel); near(s.oxygen,83.5);
 });
 test('pause freezes all simulation state, resume continues',()=>{
- const s=flightState(); advance(s,{up:true},0.5); togglePause(s); const frozen={...s};
+ const s=flightState(); advance(s,{up:true},0.5); togglePause(s); const frozen=structuredClone(s);
  advance(s,{up:true,right:true},5); assert.deepEqual(s,frozen); assert.deepEqual(acceleration(s,{up:true}),{ax:0,ay:0});
  togglePause(s); advance(s,{},0.5); assert.ok(s.x>frozen.x); near(s.vx,frozen.vx);
 });
 test('boundary ends and freezes run; fresh state resets everything',()=>{
- const s=flightState(); advance(s,{up:true},5); assert.equal(s.ended,true); const ended={...s};
+ const s=flightState(); advance(s,{up:true},5); assert.equal(s.ended,true); const ended=structuredClone(s);
  advance(s,{up:true},1); togglePause(s); assert.deepEqual(s,ended);
- const fresh=createState(); assert.equal(fresh.ended,false); assert.equal(fresh.paused,false); near(fresh.x,500); near(fresh.y,300); near(fresh.vx,0); near(fresh.vy,0); near(fresh.heading,0); near(fresh.fuel,100);
+ const fresh=createState(); assert.equal(fresh.ended,false); assert.equal(fresh.paused,false); near(fresh.oxygen,86); near(fresh.fuel,100); assert.equal(fresh.astronauts.length,2);
 });
 test('fuel is consumed only during thrust and depleted tank cannot accelerate',()=>{
  const s=flightState(); s.fuel=0.01; step(s,{up:true},1/120); near(s.fuel,0); near(s.vx,0.13);
