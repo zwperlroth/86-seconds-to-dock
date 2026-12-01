@@ -147,7 +147,7 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 .quick-keys span { padding: 0 .25em; }
 #flight:focus, #flight:focus-visible { outline: none; }
 #layoutInfo { font-size: .75rem; color: var(--muted); }
-.tutorial { padding: 10px 14px; border-top: 1px solid var(--edge); border-left: 3px solid var(--amber); color: var(--cream); background: #25251c; font-size: .95rem; }
+.tutorial { margin: 6px 8px; padding: 8px 12px; border: 2px solid #e06655; color: var(--cream); background: #251b18; font-size: .95rem; line-height: 1.4; }
 .flight-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .flight-actions button { color: var(--cream); background: transparent; border-color: var(--edge); padding: 3px 8px; font-size: .8rem; }
 .flight-actions button:hover { color: var(--ink); background: var(--cream); }
