@@ -66,6 +66,7 @@ for (const [passengers, result] of [[1, 'Rescue'], [2, 'Full Rescue'], [0, null]
     assert.equal(state.ended, false, 'The nose alone cannot complete docking');
     fly(state, 2);
     assert.equal(state.ended, true);
+    assert.equal(state.wreck, undefined);
     if (result) assert.equal(state.result, result);
     else assert.ok(!['Rescue', 'Full Rescue'].includes(state.result));
     assert.ok(state.reason);
@@ -82,6 +83,7 @@ for (const [description, setup] of [
     fly(state, 2.5);
     assert.equal(state.ended, false);
     assert.ok(state.vx > 0, 'Ship must be pushed away from the port');
+    assert.equal(state.wreck, undefined);
   });
 }
 
@@ -90,6 +92,7 @@ test('striking the station at high speed ends the mission', () => {
   fly(state, 1.5);
   assert.equal(state.ended, true);
   assert.match(state.reason, /station|impact/i);
+  near(Math.hypot(state.wreck.x - state.station.x, state.wreck.y - state.station.y), CONFIG.stationRadius + CONFIG.shipRadius);
 });
 
 test('drifting debris moves and a fragment striking the ship ends the run', () => {
@@ -102,6 +105,8 @@ test('drifting debris moves and a fragment striking the ship ends the run', () =
   fly(state, 1);
   assert.equal(state.ended, true);
   assert.match(state.reason, /debris/i);
+  near(state.wreck.x, state.x);
+  near(state.wreck.y, state.y);
 });
 
 test('oxygen depletion and crossing the flight boundary have distinct terminal reasons', () => {
@@ -111,12 +116,14 @@ test('oxygen depletion and crossing the flight boundary have distinct terminal r
   assert.equal(empty.ended, true);
   near(empty.oxygen, 0);
   assert.match(empty.reason, /oxygen/i);
+  assert.equal(empty.wreck, undefined);
   const outside = createState();
   outside.x = CONFIG.width - CONFIG.boundaryInset - CONFIG.shipRadius;
   outside.vx = 10;
   step(outside, {}, dt);
   assert.equal(outside.ended, true);
   assert.match(outside.reason, /boundary/i);
+  assert.equal(outside.wreck, undefined);
 });
 
 test('one lost astronaut leaves a rescue possible; losing the second ends the mission', () => {

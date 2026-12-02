@@ -1,11 +1,12 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=3';
+} from './physics.js?v=4';
 import { chooseMission, createMission } from './layouts.js?v=3';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=3';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=4';
 import { createFlightAudio } from './audio.js?v=3';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=3';
+import { drawShipImpact, drawSuitImpact } from './impact-art.js';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
@@ -18,6 +19,8 @@ const tau = 2 * Math.PI;
 // live state so a retry can rebuild every body from the original coordinates.
 let state = null;
 let selection = null;
+const reportDelayMs = 1000;
+let endedAt = null;
 let previousTime = null;
 let accumulator = 0;
 let burnTicks = 0;
@@ -34,6 +37,7 @@ function clearInput() {
 function begin(next) {
   clearInput();
   state = next;
+  endedAt = null;
   const practice = Boolean(state.practice);
   sound.begin(!practice, () => next.elapsed);
   canvas.setAttribute('aria-label', practice
@@ -263,7 +267,7 @@ function drawDebris(fragment, index) {
   drawFragment(ctx, fragment.radius, index);
   ctx.restore();
 }
-function paint() {
+function paint(aftermathSeconds) {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
   const height = Math.round(width * CONFIG.height / CONFIG.width);
@@ -272,8 +276,8 @@ function paint() {
   ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
   drawStation();
   state.debris.forEach(drawDebris);
-  predict(state, '#decfae');
-  if (state.tether.phase !== 'idle') {
+  if (!state.wreck) predict(state, '#decfae');
+  if (!state.wreck && state.tether.phase !== 'idle') {
     const from = nose(state), to = tetherTip(state);
     ctx.strokeStyle = '#f6dcac'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
@@ -286,16 +290,26 @@ function paint() {
     ctx.save(); ctx.translate(person.x,person.y); drawSuit(ctx, person.status === 'dead', state.elapsed, index); ctx.restore();
     if (person.status === 'free' && !orienting) label(`EVA ${index+1}`,person.x+9,person.y-9,'#efb174');
   });
-  ctx.save(); ctx.translate(state.x,state.y); ctx.rotate(state.heading);
-  const {ax,ay} = acceleration(state,input);
-  const active = ax !== 0 || ay !== 0;
-  const plumeFrame = Math.floor(burnTicks * CONFIG.fixedStep * 12) % 4;
-  drawCapsule(ctx, active, plumeFrame);
-  ctx.restore();
+  if (state.wreck) {
+    drawShipImpact(ctx, state.wreck, aftermathSeconds);
+  } else {
+    ctx.save(); ctx.translate(state.x,state.y); ctx.rotate(state.heading);
+    const {ax,ay} = acceleration(state,input);
+    const active = ax !== 0 || ay !== 0;
+    const plumeFrame = Math.floor(burnTicks * CONFIG.fixedStep * 12) % 4;
+    drawCapsule(ctx, active, plumeFrame);
+    ctx.restore();
+  }
+  for (const person of state.astronauts) {
+    if (person.impact) {
+      const age = state.elapsed - person.impact.time + aftermathSeconds;
+      drawSuitImpact(ctx, person.impact, age);
+    }
+  }
   if (orienting) {
     tutorialCallout(state, 'YOUR SHIP', -1, CONFIG.noseOffset, '#f2dfb9');
     tutorialCallout(state.astronauts[0], 'ASTRONAUT', 1, CONFIG.astronautRadius, '#ffad67');
-  } else if (Math.hypot(state.vx,state.vy) < 0.1) {
+  } else if (!state.wreck && Math.hypot(state.vx,state.vy) < 0.1) {
     label('YOU',state.x-10,state.y+25);
   }
 }
@@ -330,7 +344,7 @@ function clockSeconds() {
   return Math.max(0, Math.ceil(oxygenSeconds(state) - 1e-9));
 }
 
-function readouts() {
+function readouts(reportReady) {
   updateSoundControl();
   const count = crewCount(state);
   const pct = Math.ceil(state.oxygen / CONFIG.oxygenCapacity * 100);
@@ -350,7 +364,7 @@ function readouts() {
   hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Tutorial' : 'In flight';
   showApproach(count);
   const notice = flightNotice();
-  if (state.practice) {
+  if (state.practice && (!state.ended || reportReady)) {
     const guide = tutorialGuide(state);
     if (hud.lessonTitle.textContent !== guide.title) {
       hud.lessonTitle.textContent = guide.title;
@@ -365,7 +379,7 @@ function readouts() {
     }
   }
   if (hud.notice.textContent !== notice) hud.notice.textContent = notice;
-  const showPanel = state.paused || state.ended;
+  const showPanel = state.paused || reportReady;
   const opening = hud.overlay.hidden && showPanel;
   hud.overlay.hidden = !showPanel;
   if (!showPanel) return;
@@ -407,6 +421,9 @@ function frame(time) {
     if (!state.ended && seconds <= CONFIG.oxygenWarningSeconds && seconds < secondsBefore) sound.warning();
   }
   previousTime = time;
-  paint(); readouts();
+  if (state.ended && endedAt === null) endedAt = time;
+  const aftermathMs = endedAt === null ? 0 : Math.min(time - endedAt, reportDelayMs);
+  paint(aftermathMs / 1000);
+  readouts(aftermathMs >= reportDelayMs);
 }
 requestAnimationFrame(frame);

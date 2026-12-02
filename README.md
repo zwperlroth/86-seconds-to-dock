@@ -33,11 +33,13 @@ Approach the striped opening nose-first. Bring the entire circular hull through 
 
 Every mission has 86 seconds of oxygen, regardless of crew aboard. The mission clock turns amber at 30 seconds and pulses red in the final ten. Pausing freezes the countdown. A full fuel tank provides 12.5 seconds of thrust. Coasting and turning are free. With an empty fuel tank you can coast, turn, and fire the tether.
 
-Dock with one survivor for **Rescue** or both for **Full Rescue**. Docking with empty seats ends the mission unsuccessfully. The report records the reason, crew returned, and remaining oxygen and fuel.
+Dock with one survivor for **Rescue** or both for **Full Rescue**. Docking with empty seats ends the mission unsuccessfully. Flight stops immediately at the end of a run. The report appears one second later with the reason, crew returned, and remaining oxygen and fuel.
 
 ## Flight instruments and sound
 
 The port approach instrument reports speed relative to the moving opening. It tells you when to brake, center your hull, turn inward, or coast through. A missed shot and an overspeed contact have separate messages.
+
+A fatal hull collision with an astronaut sends a brief spray of red droplets along the impact direction. A debris strike or high-speed station impact sends the capsule’s panels, engine and nose hatch tumbling apart.
 
 The ship has a four-frame exhaust animation at 12 fps. Engine rumble follows thrust, the tether clicks on contact with a successful latch, and a two-note chirp marks boarding. In timed missions a warning ticks once per remaining second from ten through one.
 

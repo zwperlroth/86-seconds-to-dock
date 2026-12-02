@@ -98,8 +98,9 @@ export function step(state, input, dt) {
   for (const fragment of state.debris) {
     const start = { x: fragment.x, y: fragment.y };
     drift(fragment, fragment.radius, dt);
-    if (contactTime(oldShip, state, start, fragment, CONFIG.shipRadius + fragment.radius) !== Infinity) {
-      endMission(state, 'Debris strike');
+    const hit = contactTime(oldShip, state, start, fragment, CONFIG.shipRadius + fragment.radius);
+    if (hit !== Infinity) {
+      wreckShip(state, oldShip, hit, 'Debris strike');
       return;
     }
   }
@@ -146,8 +147,24 @@ function contactTime(start, end, targetStart, targetEnd, radius) {
   return fraction <= 1 ? fraction : Infinity;
 }
 
+function impactPose(body, start, fraction, heading) {
+  return {
+    x: start.x + (body.x - start.x) * fraction,
+    y: start.y + (body.y - start.y) * fraction,
+    vx: body.vx, vy: body.vy, heading,
+  };
+}
+
+function wreckShip(state, oldShip, fraction, reason) {
+  state.wreck = impactPose(state, oldShip, fraction, state.heading);
+  endMission(state, reason);
+}
+
 function hitHull(state, astronaut, oldShip, oldAstronaut, fraction, speed, dt) {
   if (speed > CONFIG.fatalHullSpeed) {
+    const direction = Math.atan2(state.vy - astronaut.vy, state.vx - astronaut.vx);
+    astronaut.impact = impactPose(astronaut, oldAstronaut, fraction, direction);
+    astronaut.impact.time = state.elapsed - (1 - fraction) * dt;
     astronaut.status = 'dead';
     state.notice = 'Astronaut lost in hull collision';
     return;
@@ -269,7 +286,8 @@ export function dockingApproach(state) {
 function checkStation(state, oldShip, dt) {
   const { station } = state;
   const contactRadius = CONFIG.stationRadius + CONFIG.shipRadius;
-  if (contactTime(oldShip, state, station, station, contactRadius) === Infinity) return;
+  const hit = contactTime(oldShip, state, station, station, contactRadius);
+  if (hit === Infinity) return;
 
   const { dx, dy, port, nx, ny, depth, clearsWalls, facingIn } = dockingApproach(state);
   const range = Math.hypot(dx, dy);
@@ -279,7 +297,7 @@ function checkStation(state, oldShip, dt) {
   const relativeX = state.vx - surfaceVx;
   const relativeY = state.vy - surfaceVy;
   if (Math.hypot(relativeX, relativeY) > CONFIG.dockSpeed) {
-    endMission(state, 'High-speed station impact');
+    wreckShip(state, oldShip, hit, 'High-speed station impact');
     return;
   }
 

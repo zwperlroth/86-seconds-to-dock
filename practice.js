@@ -1,4 +1,4 @@
-import { CONFIG, createState, step } from './physics.js?v=3';
+import { CONFIG, createState, step } from './physics.js?v=4';
 
 // Small speeds let the pilot turn around and see the effect well before reaching an edge.
 const firstBurnSpeed = 5;

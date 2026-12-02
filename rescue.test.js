@@ -59,6 +59,7 @@ test('a head-on shot retracts with a speed warning while the astronaut is still 
   fireTether(state);
   coastUntil(state, () => state.tether.phase === 'retracting', 'Expected an overspeed release');
   assert.equal(state.notice, 'Too fast to latch');
+  assert.equal(state.astronauts[0].impact, undefined);
   assert.equal(state.astronauts[0].status, 'free');
   assert.equal(state.ended, false);
   assert.ok(distance(state, state.astronauts[0]) > CONFIG.shipRadius);
@@ -85,14 +86,24 @@ test('gentle direct hull contact pushes a freely drifting astronaut', () => {
   assert.equal(state.astronauts[0].status, 'free');
   assert.equal(state.ended, false);
   assert.equal(state.tether.phase, 'idle');
+  assert.equal(state.astronauts[0].impact, undefined);
 });
 
 test('a hard direct hull impact is fatal without firing a tether', () => {
   const state = rescueFixture();
   state.vx = 100;
+  const target = state.astronauts[0];
+  const initialX = target.x;
   coastUntil(state, () => state.astronauts[0].status === 'dead', 'Expected fatal hull impact');
   assert.equal(state.tether.phase, 'idle');
   assert.equal(state.ended, false);
+  const impact = target.impact;
+  assert.ok(impact.time > state.elapsed - CONFIG.fixedStep && impact.time <= state.elapsed);
+  assert.ok(Math.abs(impact.x - (initialX + target.vx * impact.time)) < 1e-8);
+  assert.equal(impact.heading, 0);
+  assert.equal(state.astronauts[1].impact, undefined);
+  step(state, {}, CONFIG.fixedStep);
+  assert.equal(target.impact, impact, 'The burst is emitted only on first contact');
 });
 
 test('a target initially on the firing line can drift clear before the tip arrives', () => {
