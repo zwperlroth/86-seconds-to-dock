@@ -25,7 +25,7 @@ Choose **TUTORIAL** for one astronaut, unlimited fuel and oxygen, a rotating por
 
 The astronauts spawn with at least 250 units of clear space between their suits. The tether reaches 75 units. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
 
-The ship’s travel arrow points to its predicted position three seconds ahead. Dotted tracks show where the astronauts will drift in the same time. The amber marker at the striped port shows its predicted position after three seconds of station rotation. Velocity and acceleration headings are measured clockwise from right.
+The ship’s travel arrow points to its predicted position three seconds ahead. Dotted tracks show where the astronauts will drift in the same time. The amber marker at the striped port shows its predicted position after three seconds of station rotation. The velocity heading is measured clockwise from right.
 
 ## Return to the station
 

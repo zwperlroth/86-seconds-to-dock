@@ -34,7 +34,7 @@ canvas { width: 100%; height: auto; display: block; }
 }
 .instruments h2 { align-content: center; margin: 0; padding: .45em .8em; max-width: 9em; background: var(--cream); color: #222119; font-size: .85em; letter-spacing: .13em; }
 dl { margin: 0; }
-.instruments dl { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+.instruments dl { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
 .instruments dl div { display: grid; align-content: center; justify-content: start; gap: 2px; border: 0; border-right: 1px solid #6c6250; }
 dl div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: .38em .6em; }
 dl div + div { border-top: 1px solid #6c6250; }
@@ -78,8 +78,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .mission-label, .insignia { display: none; }
   .instruments { flex-wrap: wrap; }
   .instruments h2 { display: none; }
-  .instruments dl { flex-basis: 100%; grid-template-columns: 1fr 1fr; }
-  .instruments dl div { display: flex; justify-content: space-between; border-bottom: 1px solid #6c6250; }
+  .instruments dl { flex-basis: 100%; grid-template-columns: 1.4fr 1fr 1fr; }
+  .instruments dl div { border-bottom: 1px solid #6c6250; }
   .comms { gap: 7px; font-size: 10px; }
   #status { padding-right: 7px; }
   .legend { display: none; }

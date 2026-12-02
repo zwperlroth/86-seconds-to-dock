@@ -349,8 +349,6 @@ function readouts(reportReady) {
   const count = crewCount(state);
   const pct = Math.ceil(state.oxygen / CONFIG.oxygenCapacity * 100);
   hud.velocity.textContent = vectorText(state.vx,state.vy,'u/s');
-  const {ax,ay} = acceleration(state,input);
-  hud.acceleration.textContent = vectorText(ax,ay,'u/s²');
   hud.oxygen.textContent = state.practice ? 'Unlimited' : pct + '%';
   const seconds = clockSeconds();
   hud.remaining.textContent = state.practice ? '∞' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
