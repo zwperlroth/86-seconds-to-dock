@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -72,8 +72,8 @@
       <h2>Flight telemetry</h2>
       <dl>
         <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
-        <div><dt>Oxygen</dt><dd id="oxygen">100%</dd></div>
-        <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
+        <div class="tank" id="oxygenTank"><dt>Oxygen</dt><dd id="oxygen">100%</dd></div>
+        <div class="tank" id="fuelTank"><dt>Fuel</dt><dd id="fuel">100%</dd></div>
       </dl>
       <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
       <div id="missionClock" class="mission-clock" role="timer" aria-label="Time left">
@@ -117,6 +117,6 @@
     </footer>
   </main>
   <script type="module" src="./manual-diagram.js?v=3"></script>
-  <script type="module" src="./game.js?v=5"></script>
+  <script type="module" src="./game.js?v=6"></script>
 </body>
 </html>

@@ -347,7 +347,10 @@ function clockSeconds() {
 function readouts(reportReady) {
   updateSoundControl();
   const count = crewCount(state);
-  const pct = Math.ceil(state.oxygen / CONFIG.oxygenCapacity * 100);
+  const oxygenPercent = state.oxygen / CONFIG.oxygenCapacity * 100;
+  const pct = Math.ceil(oxygenPercent);
+  hud.oxygenTank.style.setProperty('--tank-level', oxygenPercent.toFixed(2));
+  hud.fuelTank.style.setProperty('--tank-level', (state.fuel / CONFIG.fuelCapacity * 100).toFixed(2));
   hud.velocity.textContent = vectorText(state.vx,state.vy,'u/s');
   hud.oxygen.textContent = state.practice ? 'Unlimited' : pct + '%';
   const seconds = clockSeconds();

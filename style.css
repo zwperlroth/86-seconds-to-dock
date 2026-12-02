@@ -36,6 +36,24 @@ canvas { width: 100%; height: auto; display: block; }
 dl { margin: 0; }
 .instruments dl { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
 .instruments dl div { display: grid; align-content: center; justify-content: start; gap: 2px; border: 0; border-right: 1px solid #6c6250; }
+.instruments .tank {
+  --tank-level: 100;
+  --fill-edge: calc(var(--tank-level) * 1%);
+  --fill-color: hsl(clamp(0, calc((var(--tank-level) - 8) * 1.2), 110) 62% calc(65% + var(--tank-level) * .1%));
+  background: linear-gradient(to right, var(--fill-color) var(--fill-edge), #22251e var(--fill-edge));
+  justify-content: stretch;
+  padding-inline: 0;
+}
+.tank dt, .tank dd {
+  padding-inline: .6em;
+  /* The ink changes at the same edge as the fill, even halfway through a digit. */
+  background: linear-gradient(to right, #171c15 var(--fill-edge), var(--cream) var(--fill-edge));
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .tank dt, .tank dd { color: CanvasText; }
+}
 dl div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: .38em .6em; }
 dl div + div { border-top: 1px solid #6c6250; }
 dt { text-transform: uppercase; font-size: .85em; color: var(--muted); }
