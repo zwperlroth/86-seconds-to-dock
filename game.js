@@ -26,6 +26,8 @@ let accumulator = 0;
 let burnTicks = 0;
 let soundLabel = '';
 const sound = createFlightAudio();
+hud.speedNotch.textContent = 'Safe ' + CONFIG.dockSpeed;
+hud.speedNotch.setAttribute('aria-label', CONFIG.dockSpeed + ' u/s relative approach limit');
 
 function clearInput() {
   input.up = input.left = input.right = false;
@@ -141,10 +143,12 @@ for (const button of [hud.launch, hud.newMission, hud.skipPractice, hud.dialogNe
   button.addEventListener('click', newMission);
 }
 
-function vectorText(x, y, unit) {
-  const magnitude = Math.hypot(x, y);
+function updateVelocity(x, y) {
+  const speed = Math.hypot(x, y);
   const angle = (Math.round(Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
-  return `${magnitude.toFixed(1)} ${unit} / ${magnitude < .0001 ? '—' : angle + '°'}`;
+  hud.velocity.textContent = `${speed.toFixed(1)} u/s / ${speed < .0001 ? '—' : angle + '°'}`;
+  // The approach limit sits at half scale, leaving room for any higher speed.
+  hud.speedFill.style.transform = `scaleX(${speed / (speed + CONFIG.dockSpeed)})`;
 }
 
 // Paint fixed artwork once. The canvas transform preserves world coordinates on Retina screens.
@@ -351,7 +355,7 @@ function readouts(reportReady) {
   const pct = Math.ceil(oxygenPercent);
   hud.oxygenTank.style.setProperty('--tank-level', oxygenPercent.toFixed(2));
   hud.fuelTank.style.setProperty('--tank-level', (state.fuel / CONFIG.fuelCapacity * 100).toFixed(2));
-  hud.velocity.textContent = vectorText(state.vx,state.vy,'u/s');
+  updateVelocity(state.vx, state.vy);
   hud.oxygen.textContent = state.practice ? 'Unlimited' : pct + '%';
   const seconds = clockSeconds();
   hud.remaining.textContent = state.practice ? '∞' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');

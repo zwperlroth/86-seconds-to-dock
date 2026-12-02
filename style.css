@@ -36,6 +36,20 @@ canvas { width: 100%; height: auto; display: block; }
 dl { margin: 0; }
 .instruments dl { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
 .instruments dl div { display: grid; align-content: center; justify-content: start; gap: 2px; border: 0; border-right: 1px solid #6c6250; }
+.instruments .velocity-cell { justify-content: stretch; min-width: 0; }
+.velocity-cell dd { display: flex; flex-wrap: wrap; align-items: end; gap: .15em .8em; }
+#velocity { min-width: 16ch; }
+.speed-scale { position: relative; flex: 1 0 8ch; height: 1.55em; }
+.speed-track { position: absolute; inset: auto 0 1px; height: 3px; background: #655f50; }
+#speedFill { display: block; height: 100%; background: var(--cream); transform: scaleX(0); transform-origin: left; }
+.speed-notch {
+  position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%);
+  font-size: .8em; line-height: 1; color: var(--amber); white-space: nowrap;
+}
+.speed-notch::after {
+  content: ''; position: absolute; z-index: 1; left: 50%; top: calc(100% + 1px);
+  height: 7px; border-left: 2px solid currentColor; transform: translateX(-50%);
+}
 .instruments .tank {
   --tank-level: 100;
   --fill-edge: calc(var(--tank-level) * 1%);

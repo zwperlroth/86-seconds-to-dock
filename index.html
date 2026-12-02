@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -71,7 +71,16 @@
     <section class="instruments" aria-label="Flight instruments">
       <h2>Flight telemetry</h2>
       <dl>
-        <div><dt>Velocity</dt><dd id="velocity">0 u/s</dd></div>
+        <div class="velocity-cell">
+          <dt>Velocity</dt>
+          <dd>
+            <span id="velocity">0 u/s</span>
+            <span class="speed-scale" title="Ship speed. Safe approach depends on speed relative to the astronaut or port.">
+              <span id="speedNotch" class="speed-notch"></span>
+              <span class="speed-track" aria-hidden="true"><span id="speedFill"></span></span>
+            </span>
+          </dd>
+        </div>
         <div class="tank" id="oxygenTank"><dt>Oxygen</dt><dd id="oxygen">100%</dd></div>
         <div class="tank" id="fuelTank"><dt>Fuel</dt><dd id="fuel">100%</dd></div>
       </dl>
@@ -117,6 +126,6 @@
     </footer>
   </main>
   <script type="module" src="./manual-diagram.js?v=3"></script>
-  <script type="module" src="./game.js?v=6"></script>
+  <script type="module" src="./game.js?v=7"></script>
 </body>
 </html>
