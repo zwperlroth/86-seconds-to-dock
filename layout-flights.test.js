@@ -24,12 +24,12 @@ const routes = [
   ],
   [
     // Pass east of the crossing debris, then swing south of the station for suit two.
-    'left:8 thrust:55 coast:487 left:120 thrust:55',
-    'left:34 space coast:138',
-    'left:33 thrust:55 coast:1093 left:120 thrust:55',
-    'right:117 left:1 space coast:43',
-    'left:117 thrust:37 coast:1344 left:120 thrust:37',
-    'right:26 thrust:26 right:15 coast:817',
+    'left:8 thrust:52 coast:359 left:120 thrust:52',
+    'left:77 space coast:89',
+    'right:1 thrust:52 coast:1209 left:120 thrust:52',
+    'left:78 space coast:164',
+    'right:81 thrust:37 coast:1321 left:120 thrust:37',
+    'right:33 thrust:26 right:13 coast:849',
   ],
   [
     'left:12 thrust:55 coast:593 left:120 thrust:55',

@@ -1,12 +1,12 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=4';
-import { chooseMission, createMission } from './layouts.js?v=3';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=4';
+} from './physics.js?v=8';
+import { chooseMission, createMission } from './layouts.js?v=8';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=8';
 import { createFlightAudio } from './audio.js?v=3';
-import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=3';
-import { drawShipImpact, drawSuitImpact } from './impact-art.js';
+import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=8';
+import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=8';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
@@ -292,7 +292,7 @@ function paint(aftermathSeconds) {
     if (person.status === 'boarded') return;
     if (person.status === 'free') predict(person, '#d59e61');
     ctx.save(); ctx.translate(person.x,person.y); drawSuit(ctx, person.status === 'dead', state.elapsed, index); ctx.restore();
-    if (person.status === 'free' && !orienting) label(`EVA ${index+1}`,person.x+9,person.y-9,'#efb174');
+    if (person.status === 'free' && !orienting) label(`EVA ${index+1}`,person.x + CONFIG.astronautRadius + 2, person.y - CONFIG.astronautRadius / 2,'#efb174');
   });
   if (state.wreck) {
     drawShipImpact(ctx, state.wreck, aftermathSeconds);

@@ -110,9 +110,11 @@ test('a target initially on the firing line can drift clear before the tip arriv
   const state = rescueFixture();
   state.astronauts[0].x = nose(state).x + 50;
   state.astronauts[0].vx = 0;
-  state.astronauts[0].vy = 17;
+  // Cross well beyond the enlarged suit's radius before the tip arrives.
+  state.astronauts[0].vy = 3.4 * CONFIG.astronautRadius;
   fireTether(state);
   coastUntil(state, () => state.tether.phase === 'retracting', 'The moving tip should miss');
+  assert.equal(state.notice, 'Tether missed');
   assert.equal(state.astronauts[0].status, 'free');
   const shipLength = CONFIG.noseOffset + CONFIG.shipRadius;
   assert.ok(Math.abs(distance(nose(state), tetherTip(state)) - 3 * shipLength) < 1e-8);
@@ -130,4 +132,16 @@ test('a crossing between ticks hits the moving tip even with both endpoints clea
   coastUntil(state, () => state.tether.phase === 'retracting', 'Swept tip contact was lost');
   assert.equal(state.notice, 'Too fast to latch');
   assert.equal(state.astronauts[0].status, 'free');
+});
+
+test('the tether catches the enlarged suit at 20 units off-axis and misses at 22', () => {
+  for (const offset of [20, 22]) {
+    const state = rescueFixture();
+    const person = state.astronauts[0];
+    Object.assign(person, { x: nose(state).x + 45, y: state.y + offset, vx: 0, vy: 0 });
+    fireTether(state);
+    coastUntil(state, () => state.tether.phase !== 'extending', 'Shot did not resolve');
+    assert.equal(person.status, offset === 20 ? 'reeling' : 'free');
+    assert.equal(state.tether.phase, offset === 20 ? 'reeling' : 'retracting');
+  }
 });

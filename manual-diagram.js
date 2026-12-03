@@ -1,4 +1,4 @@
-import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=3';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=8';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
@@ -44,14 +44,14 @@ ctx.scale(2.25, 2.25);
 drawCapsule(ctx, false);
 ctx.restore();
 ctx.save();
-ctx.translate(154, 119);
+ctx.translate(154, 139);
 ctx.scale(2.6, 2.6);
 drawSuit(ctx, false);
 ctx.restore();
 guide(55, 142, 'SHIP');
-guide(119, 145, 'ASTRONAUT');
+guide(139, 120, 'ASTRONAUT');
 arrow(208, 55, 96);
-arrow(208, 119, 96);
+arrow(208, 139, 96);
 ctx.fillStyle = cream;
 ctx.font = '11px monospace';
 ctx.fillText('TRAVEL', 208, 35);

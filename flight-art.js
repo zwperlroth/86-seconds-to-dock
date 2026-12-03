@@ -1,4 +1,4 @@
-import { CONFIG } from './physics.js?v=3';
+import { CONFIG } from './physics.js?v=8';
 
 // Vector artwork in local world coordinates. The caller places and rotates each piece.
 const ink = '#28241e';
