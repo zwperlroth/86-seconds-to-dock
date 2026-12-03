@@ -57,10 +57,89 @@ function drum(out, start, gain) {
   }
 }
 
+// Four bars over a D pedal: minor, flat II, G minor, then an altered A dominant.
+// The brass answers in pairs and leaves a rest before the next downbeat.
+const CHASE = [
+  { chord: [50, 53, 57], lead: [74, 77, 76, 74], bass: 38 },
+  { chord: [51, 55, 58], lead: [75, 79, 77, 75], bass: 38 },
+  { chord: [50, 55, 58], lead: [79, 82, 81, 79], bass: 43 },
+  { chord: [49, 52, 58], lead: [81, 82, 79, 73], bass: 33 },
+];
+
+function brass(out, start, beats, pitch, gain) {
+  const freq = 440 * 2 ** ((pitch - 69) / 12);
+  const offset = Math.round(start * RATE);
+  const count = Math.min(Math.round(beats * BEAT * RATE), out.length - offset);
+  for (let i = 0; i < count; i++) {
+    const t = i / RATE;
+    const phase = TAU * freq * t;
+    const swell = Math.min(1, t / .045, (count - 1 - i) / (.06 * RATE));
+    const tone = Math.sin(phase) + .45 * Math.sin(2 * phase) + .25 * Math.sin(3 * phase);
+    out[offset + i] += gain * swell * (.8 * tone + .2 * Math.sin(phase * 1.006));
+  }
+}
+
+function snare(out, start, gain, noise) {
+  const offset = Math.round(start * RATE);
+  const count = Math.min(.15 * RATE, out.length - offset);
+  let previous = 0;
+  for (let i = 0; i < count; i++) {
+    const t = i / RATE;
+    const white = noise();
+    const snap = .52 * (white - previous) + .48 * Math.sin(TAU * 185 * t);
+    out[offset + i] += gain * snap * Math.min(1, i / 20, (count - 1 - i) / 48) * Math.exp(-32 * t);
+    previous = white;
+  }
+}
+
+function chaseBar(out, bar, noise) {
+  const start = bar * BAR;
+  const { chord, lead, bass } = CHASE[bar % CHASE.length];
+  const climax = bar >= 30; // Enter the final push with eleven seconds of oxygen left.
+  const gain = .052 + .003 * Math.min(bar - 20, 12);
+  // Three-three-two accents across eight bass notes suggest a gathering sprint.
+  for (let n = 0; n < 8; n++) {
+    const accent = n === 0 || n === 3 || n === 6;
+    note(out, start + n * BEAT / 2, BEAT * .38, bass + (accent ? 0 : 12), accent ? .12 : .068, .56);
+    if (accent) drum(out, start + n * BEAT / 2, climax ? .15 : .11);
+  }
+  for (let n = 0; n < 16; n++) {
+    const pitch = chord[n % 3] + (n % 4 === 3 ? 24 : 12);
+    note(out, start + n * BEAT / 4, .18 * BEAT, pitch, .047, .53);
+  }
+  for (const beat of [1, 3]) snare(out, start + beat * BEAT, .11, noise);
+  if (bar < 24) {
+    brass(out, start, 1.55, lead[0] - 12, gain);
+    brass(out, start + 2.5 * BEAT, .85, lead[1] - 12, gain);
+    return;
+  }
+  // The low calls open into a rising four-note fanfare, doubled in octaves at the peak.
+  const entrances = [0, 1.5, 2.25, 3];
+  for (let n = 0; n < entrances.length; n++) {
+    const at = start + entrances[n] * BEAT;
+    const length = n === 0 ? 1.32 : .58;
+    brass(out, at, length, lead[n], gain);
+    if (climax) brass(out, at, length, lead[n] - 12, .067);
+  }
+  if (climax) {
+    // A marching pickup on beat four, with a triplet roll into every other bar.
+    const strokes = bar % 2 ? 6 : 3;
+    for (let n = 1; n < strokes; n++) {
+      snare(out, start + (3 + n / strokes) * BEAT, .04 + .055 * n / strokes, noise);
+    }
+  }
+}
+
 function score(ctx) {
   return samples(ctx, SCORE_BARS * BAR, out => {
+    const noise = noiseGenerator();
     for (let bar = 0; bar < SCORE_BARS; bar++) {
-      const coda = bar >= 32;
+      if (bar >= 20) {
+        chaseBar(out, bar, noise);
+        continue;
+      }
+      // Replay the former finale at 40–50 seconds, spanning the 50% oxygen mark.
+      const coda = bar >= 16;
       const [bass, chord, melody] = BARS[coda ? 12 + bar % 4 : bar % BARS.length];
       const start = bar * BAR;
       chord.forEach(pitch => note(out, start, 3.85 * BEAT, pitch, .021, .13));
@@ -75,16 +154,16 @@ function score(ctx) {
       });
 
       // The quiet first phrase acquires quarter-, eighth-, then sixteenth-note arpeggios.
-      if (bar < 8) continue;
-      const pulsesPerBeat = bar < 16 ? 1 : bar < 24 ? 2 : 4;
+      if (bar < 4) continue;
+      const pulsesPerBeat = bar < 8 ? 1 : bar < 12 ? 2 : 4;
       const interval = BEAT / pulsesPerBeat;
       const pattern = [chord[0], chord[2], chord[1], chord[2] + 12];
       for (let pulse = 0; pulse < 4 * pulsesPerBeat; pulse++) {
         const pitch = pattern[pulse % pattern.length];
         note(out, start + pulse * interval, interval * .72, pitch, .049, .43);
       }
-      if (bar < 16) continue;
-      const drumSpacing = bar < 24 ? 2 : 1;
+      if (bar < 8) continue;
+      const drumSpacing = bar < 12 ? 2 : 1;
       for (let beat = 0; beat < 4; beat += drumSpacing) {
         drum(out, start + beat * BEAT, .11);
       }

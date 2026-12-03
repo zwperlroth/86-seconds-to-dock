@@ -43,7 +43,7 @@ A fatal hull collision with an astronaut sends a brief spray of red droplets alo
 
 The ship has a four-frame exhaust animation at 12 fps. Engine rumble follows thrust, the tether clicks on contact with a successful latch, and a two-note chirp marks boarding. In timed missions a warning ticks once per remaining second from ten through one.
 
-The timed mission plays an original synth score that builds from a sparse opening to a driving finale. Pausing preserves the playback position. Retry starts the score from its first bar. The title and tutorial have button sounds and no music. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
+The timed mission plays an original synth score that reaches its first peak at half oxygen. A new bass rhythm and synth-brass fanfare build to octave blasts and snare rolls in the final ten seconds. Pausing preserves the playback position. Retry starts the score from its first bar. The title and tutorial have button sounds and no music. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
 
 ## Verify
 

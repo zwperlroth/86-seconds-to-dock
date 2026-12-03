@@ -4,7 +4,7 @@ import {
 } from './physics.js?v=9';
 import { chooseMission, createMission } from './layouts.js?v=9';
 import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=9';
-import { createFlightAudio } from './audio.js?v=3';
+import { createFlightAudio } from './audio.js?v=10';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=9';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=9';
 

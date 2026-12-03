@@ -63,9 +63,14 @@ test('mission score builds across 86 seconds, resumes in phase and only loops it
     assert.ok(pcm.subarray(i * barLength, (i + 1) * barLength).some(v => Math.abs(v) > .05));
   }
   assert.ok(pcm.every(v => Number.isFinite(v) && Math.abs(v) <= 1));
-  // Both passages use the same four chords. The coda layers an insistent pulse over them.
-  const energy = part => part.reduce((sum, sample) => sum + sample ** 2, 0) / part.length;
-  assert.ok(energy(pcm.subarray(32 * barLength)) > energy(pcm.subarray(12 * barLength, 16 * barLength)));
+  const energy = (startBar, endBar) => {
+    const part = pcm.subarray(startBar * barLength, endBar * barLength);
+    return part.reduce((sum, sample) => sum + sample ** 2, 0) / part.length;
+  };
+  const midpoint = energy(16, 20);
+  assert.ok(midpoint > energy(0, 4));
+  assert.ok(energy(20, 24) > midpoint);
+  assert.ok(energy(30, 34) > 2 * midpoint, 'finale builds beyond the former peak');
   assert.equal(pcm[0], 0); assert.equal(pcm.at(-1), 0);
   audio.warning(); audio.engine(true);
   assert.equal(live().length, 3);
