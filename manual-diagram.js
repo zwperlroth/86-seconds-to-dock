@@ -1,4 +1,4 @@
-import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=8';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=9';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
@@ -111,7 +111,7 @@ function drawDockingDiagram() {
 
   pen.strokeStyle = cream;
   pen.beginPath();
-  pen.moveTo(261, hub.y);
+  pen.moveTo(250, hub.y);
   pen.lineTo(218, hub.y);
   pen.lineTo(224, hub.y - 3);
   pen.moveTo(218, hub.y);

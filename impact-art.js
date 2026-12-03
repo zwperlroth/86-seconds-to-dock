@@ -1,4 +1,4 @@
-import { drawCapsule } from './flight-art.js?v=8';
+import { capsuleArtScale, drawCapsule } from './flight-art.js?v=9';
 
 const tau = Math.PI * 2;
 const blood = ['#b93b3a', '#dd5047', '#972e37', '#eb7062'];
@@ -24,6 +24,7 @@ export function drawShipImpact(ctx, impact, age) {
   ctx.save();
   ctx.translate(impact.x + impact.vx * age, impact.y + impact.vy * age);
   ctx.rotate(impact.heading);
+  ctx.scale(capsuleArtScale, capsuleArtScale);
   for (const { pivot, drift, spin, outline } of wreck) {
     ctx.save();
     ctx.translate(pivot[0] + drift[0] * age, pivot[1] + drift[1] * age);
@@ -34,7 +35,7 @@ export function drawShipImpact(ctx, impact, age) {
     for (let i = 1; i < outline.length; i++) ctx.lineTo(...outline[i]);
     ctx.closePath();
     ctx.clip();
-    drawCapsule(ctx, false);
+    drawCapsule(ctx, false, 0, 1);
     ctx.restore();
   }
 

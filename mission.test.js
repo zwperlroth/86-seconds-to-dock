@@ -64,7 +64,7 @@ for (const [passengers, result] of [[1, 'Rescue'], [2, 'Full Rescue'], [0, null]
     const state = stationApproach({ passengers });
     fly(state, 0.35);
     assert.equal(state.ended, false, 'The nose alone cannot complete docking');
-    fly(state, 2);
+    fly(state, 2.5);
     assert.equal(state.ended, true);
     assert.equal(state.wreck, undefined);
     if (result) assert.equal(state.result, result);
@@ -86,6 +86,21 @@ for (const [description, setup] of [
     assert.equal(state.wreck, undefined);
   });
 }
+
+test('the 28-unit hull clears a 36-unit port at 4 units off-center and clips just beyond it', () => {
+  for (const offset of [4, 4.01]) {
+    const state = stationApproach({ offset });
+    // Isolate lateral clearance from the moving port's angular sweep.
+    state.station.angularVelocity = 0;
+    state.vy = 0;
+    fly(state, 3);
+    if (offset === 4) assert.equal(state.result, 'Rescue', state.notice);
+    else {
+      assert.equal(state.ended, false);
+      assert.ok(state.vx > 0, 'The larger hull should bump the port wall');
+    }
+  }
+});
 
 test('striking the station at high speed ends the mission', () => {
   const state = stationApproach({ speed: 65, offset: 45 });
@@ -170,6 +185,7 @@ test('complete default mission through Space, rotation, thrust, and coast', () =
   fly(state, 2);
   assert.equal(crewCount(state), 2);
   fly(state, (Math.PI + state.heading) / CONFIG.turnRate, { left: true });
+  fly(state, 1.5); // Wait for the rotating opening to enter the return path.
   fly(state, 0.16, { up: true });
   fly(state, 12);
   assert.equal(state.result, 'Full Rescue', state.reason || state.notice);

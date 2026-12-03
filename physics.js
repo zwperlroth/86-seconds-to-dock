@@ -1,9 +1,9 @@
 // All tuning values use world units, seconds, and radians. Heading 0 faces right.
-const shipRadius = 10;
-const noseOffset = 15;
+const shipRadius = 14;
+const noseOffset = shipRadius * 1.5;
 export const CONFIG = Object.freeze({
   width: 1000, height: 600, boundaryInset: 24, shipRadius, noseOffset,
-  astronautRadius: 21, tetherRange: 3 * (shipRadius + noseOffset),
+  astronautRadius: 12.25, tetherRange: 3 * (shipRadius + noseOffset),
   tetherSpeed: 120, retractSpeed: 160, reelSpeed: 24,
   latchSpeed: 18, fatalHullSpeed: 26, predictionSeconds: 3,
   oxygenCapacity: 86, oxygenWarningSeconds: 10,

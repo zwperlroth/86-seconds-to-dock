@@ -134,14 +134,14 @@ test('a crossing between ticks hits the moving tip even with both endpoints clea
   assert.equal(state.astronauts[0].status, 'free');
 });
 
-test('the tether catches the enlarged suit at 20 units off-axis and misses at 22', () => {
-  for (const offset of [20, 22]) {
+test('the tether catches the enlarged suit at 12 units off-axis and misses at 12.5', () => {
+  for (const offset of [12, 12.5]) {
     const state = rescueFixture();
     const person = state.astronauts[0];
     Object.assign(person, { x: nose(state).x + 45, y: state.y + offset, vx: 0, vy: 0 });
     fireTether(state);
     coastUntil(state, () => state.tether.phase !== 'extending', 'Shot did not resolve');
-    assert.equal(person.status, offset === 20 ? 'reeling' : 'free');
-    assert.equal(state.tether.phase, offset === 20 ? 'reeling' : 'retracting');
+    assert.equal(person.status, offset === 12 ? 'reeling' : 'free');
+    assert.equal(state.tether.phase, offset === 12 ? 'reeling' : 'retracting');
   }
 });

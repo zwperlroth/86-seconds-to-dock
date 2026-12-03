@@ -1,4 +1,4 @@
-import { CONFIG } from './physics.js?v=8';
+import { CONFIG } from './physics.js?v=9';
 
 // Vector artwork in local world coordinates. The caller places and rotates each piece.
 const ink = '#28241e';
@@ -242,6 +242,10 @@ const exhaustFrames = [
   { edge: [[0,-2.5],[-3.7,-2],[-10.7,-.5],[-7,.8],[-3.3,1.5],[0,2.4]],
     core: [[0,-1.4],[-3.8,-.7],[-6.6,0],[-3.2,.95],[0,1.3]] },
 ];
+// Capsule plates and wreck cutouts share this ten-unit drawing scale.
+const capsuleArtRadius = 10;
+export const capsuleArtScale = CONFIG.shipRadius / capsuleArtRadius;
+const artNose = CONFIG.noseOffset / capsuleArtScale;
 const flameWidth = 24;
 const flameHeight = 8;
 const flameScale = 4;
@@ -267,18 +271,19 @@ function drawExhaust(ctx, frameIndex) {
   }
   ctx.drawImage(flameSheet, frameIndex * flameWidth * flameScale, 0,
     flameWidth * flameScale, flameSheet.height,
-    -CONFIG.shipRadius - flameWidth + 1, -flameHeight / 2, flameWidth, flameHeight);
+    -capsuleArtRadius - flameWidth + 1, -flameHeight / 2, flameWidth, flameHeight);
 }
 
-export function drawCapsule(ctx, thrusting, frameIndex = 0) {
+export function drawCapsule(ctx, thrusting, frameIndex = 0, scale = capsuleArtScale) {
   ctx.save();
+  ctx.scale(scale, scale);
   ctx.lineJoin = 'round';
   if (thrusting) drawExhaust(ctx, frameIndex);
   // The hull meets its ivory outer keyline at the collision radius. Only the
   // narrow tether ferrule projects beyond it, to the actual firing point.
   ctx.strokeStyle = highlight;
   ctx.lineWidth = .85;
-  disc(ctx, 0, 0, CONFIG.shipRadius - ctx.lineWidth / 2, ink);
+  disc(ctx, 0, 0, capsuleArtRadius - ctx.lineWidth / 2, ink);
   ctx.lineWidth = .55;
   ctx.strokeStyle = ink;
   disc(ctx, .1, 0, 8.45, ivory);
@@ -300,8 +305,8 @@ export function drawCapsule(ctx, thrusting, frameIndex = 0) {
   }
   panel(ctx, 7.2, -1.7, 2.2, 3.4, orange);
   ctx.lineWidth = .42;
-  panel(ctx, 9.5, -.65, CONFIG.noseOffset-9.7, 1.3, highlight);
-  panel(ctx, CONFIG.noseOffset-1.3, -1.2, 1.1, 2.4, ivory);
+  panel(ctx, 9.5, -.65, artNose-9.7, 1.3, highlight);
+  panel(ctx, artNose-1.3, -1.2, 1.1, 2.4, ivory);
   ctx.restore();
 }
 
@@ -311,6 +316,11 @@ function suitArm(ctx, side, shoulder, elbow, cloth) {
   ctx.translate(1.85, -.95);
   ctx.rotate(shoulder);
   plate(ctx, [[-.4,-.8],[1.6,-.65],[1.9,.58],[0,.8]], cloth);
+  // One ivory shoulder band makes the turning sleeve legible in flight.
+  if (side === 1) {
+    ctx.fillStyle = ivory;
+    ctx.fillRect(.62, -.65, .62, 1.17);
+  }
   ctx.translate(1.65, 0);
   ctx.rotate(elbow);
   plate(ctx, [[-.35,-.57],[1.72,-.48],[1.82,.48],[-.2,.61]], cloth);
@@ -328,6 +338,8 @@ function suitLeg(ctx, side, hip, knee, cloth) {
   ctx.translate(0, 1.6);
   ctx.rotate(knee);
   plate(ctx, [[-.62,-.24],[.65,-.18],[.59,1.72],[-.61,1.83]], cloth);
+  ctx.fillStyle = ink;
+  ctx.fillRect(-.53, -.03, 1.05, .5); // knee pad
   plate(ctx, [[-.64,1.25],[.63,1.21],[1.02,1.64],[.87,2.14],[-.72,2.15]], ivory);
   ctx.restore();
 }
@@ -348,16 +360,38 @@ export function drawSuit(ctx, dead, elapsed = 0, index = 0) {
     suitArm(ctx, side, dead ? .75 : -.2 + .65 * swing, dead ? .35 : -.45 + .85 * curl, cloth);
     suitLeg(ctx, side, dead ? -.12 : -.32 - .39 * swing, dead ? .2 : .35 + .55 * curl, cloth);
   }
-  panel(ctx, -2.67, -1.42, 1.8, 3.55, shadow); // life-support pack
-  plate(ctx, [[-2.16,-1.5],[1.92,-1.63],[2.28,-.62],[1.64,2.4],[-1.67,2.51],[-2.31,.28]], cloth);
-  panel(ctx, -1.22, -.39, 2.25, 1.06, ivory);
+  // Backpack cylinder and sling. The hose loops to the chest regulator.
+  ctx.fillStyle = ivory;
+  ctx.beginPath();
+  ctx.roundRect(-3.08, -1.68, 1.57, 3.98, .7);
+  ctx.fill(); ctx.stroke();
   ctx.fillStyle = ink;
-  ctx.fillRect(-.81, -.06, .72, .36);
-  wire(ctx, -1.7, 1.64, 1.55, 1.48);
+  ctx.fillRect(-3.03, .42, 1.48, .64);
+  plate(ctx, [[-2.16,-1.5],[1.92,-1.63],[2.28,-.62],[1.64,2.4],[-1.67,2.51],[-2.31,.28]], cloth);
+  ctx.lineWidth = .65;
+  wire(ctx, 1.48, -1.34, -.92, 2.2);
+  ctx.lineWidth = .24;
+  panel(ctx, -.67, -.22, 1.83, 1.07, ivory);
+  ctx.fillStyle = ink;
+  ctx.fillRect(-.38, .01, .66, .49);
+  ctx.fillStyle = dead ? shadow : '#bd4933';
+  ctx.fillRect(.49, .03, .42, .45);
+  ctx.beginPath(); ctx.moveTo(-2.9, 1.21);
+  ctx.bezierCurveTo(-2.75, 3.2, -.84, 2.82, -.48, .85);
+  ctx.strokeStyle = ink; ctx.lineWidth = .73; ctx.stroke();
+  ctx.strokeStyle = shadow; ctx.lineWidth = .32; ctx.stroke();
+
+  ctx.strokeStyle = ink; ctx.lineWidth = .46;
   disc(ctx, -.05, -3.72, 2.63, highlight);
-  plate(ctx, [[-1.52,-4.67],[.86,-5.12],[1.93,-4.29],[1.67,-3.1],[.55,-2.6],[-1.14,-2.96]], '#30332e');
-  ctx.strokeStyle = ivory;
-  wire(ctx, -.97, -4.4, .26, -4.63);
+  plate(ctx, [[-1.75,-4.66],[.75,-5.24],[1.94,-4.38],[1.72,-3.04],[.5,-2.59],[-1.35,-2.96]], '#272f2c');
+  // Reflected gold along the visor brow and a dark communications earpiece.
+  ctx.fillStyle = dead ? shadow : '#ebb164';
+  ctx.beginPath();
+  ctx.moveTo(-1.43, -4.47); ctx.lineTo(.66, -4.96);
+  ctx.lineTo(1.55, -4.4); ctx.lineTo(-1.18, -3.83);
+  ctx.closePath(); ctx.fill();
+  ctx.lineWidth = .22;
+  disc(ctx, -2.01, -3.49, .44, shadow);
   ctx.restore();
 }
 

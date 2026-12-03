@@ -23,7 +23,7 @@ The game opens on the cover of the rescue flight manual. Choose **Open Instructi
 
 Choose **TUTORIAL** for one astronaut, unlimited fuel and oxygen, a rotating port, and a clear flight area. The prompts respond to what your ship does. Build a little speed, release thrust to coast, turn against your velocity and thrust to brake, then match drift, latch, and dock. Use **Skip Tutorial** to launch a timed mission or **Repeat Tutorial** to start the lesson again.
 
-The astronauts spawn with at least 250 units of clear space between their suits. The tether reaches 75 units. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
+The astronauts spawn with at least 250 units of clear space between their suits. The tether reaches 105 units (three ship lengths) beyond the nose. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
 
 The ship’s travel arrow points to its predicted position three seconds ahead. Dotted tracks show where the astronauts will drift in the same time. The amber marker at the striped port shows its predicted position after three seconds of station rotation. The velocity heading is measured clockwise from right. The speed line reaches its center notch at 18 u/s and gains less length per unit at higher speeds. For a latch or docking, the 18 u/s limit applies relative to the suit or port.
 

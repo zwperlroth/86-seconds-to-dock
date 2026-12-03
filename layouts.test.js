@@ -89,6 +89,8 @@ test('the four encounters have their distinct advertised motion', () => {
 
 test('neither survivor can be reached by firing a tether from launch', () => {
   const shotDuration = CONFIG.tetherRange / CONFIG.tetherSpeed;
+  const shotTicks = Math.ceil(shotDuration / CONFIG.fixedStep) +
+    Math.ceil(CONFIG.tetherRange / CONFIG.retractSpeed / CONFIG.fixedStep) + 1;
   for (let layout = 0; layout < 4; layout++) {
     for (let turn = 0; turn < 4; turn++) {
       const state = createMission({ layout, turn });
@@ -101,7 +103,7 @@ test('neither survivor can be reached by firing a tether from launch', () => {
         assert.ok(distance >= 135 && distance - closingDistance > reach);
       }
       fireTether(state);
-      for (let tick = 0; tick < 180; tick++) step(state, {}, CONFIG.fixedStep);
+      for (let tick = 0; tick < shotTicks; tick++) step(state, {}, CONFIG.fixedStep);
       assert.equal(state.tether.phase, 'idle');
       assert.equal(state.notice, 'Tether missed');
     }

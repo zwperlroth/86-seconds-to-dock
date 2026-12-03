@@ -52,7 +52,7 @@ test('a pilot can fire on entering practice, miss, then shoot again after retrac
   fly(s, 0.1);
   assert.equal(s.tether.phase, 'extending');
   assert.ok(s.tether.length > 0);
-  fly(s, 1.2);
+  fly(s, CONFIG.tetherRange / CONFIG.tetherSpeed + CONFIG.tetherRange / CONFIG.retractSpeed);
   assert.equal(s.notice, 'Tether missed');
   assert.equal(s.tether.phase, 'idle');
   assert.equal(s.practice.stage, 'thrust');
