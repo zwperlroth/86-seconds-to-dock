@@ -12,10 +12,10 @@ function flightState() {
 }
 function advance(s,input,seconds) { for(let i=0;i<Math.round(seconds/CONFIG.fixedStep);i++) step(s,input,CONFIG.fixedStep); }
 test('accelerate right, release, rotate left, retain rightward drift, then brake',()=>{
- const s=flightState(); advance(s,{up:true},1); near(s.vx,65); near(s.vy,0);
+ const s=flightState(); advance(s,{up:true},1); near(s.vx,35); near(s.vy,0);
  const fuel=s.fuel, x=s.x; advance(s,{left:true},1);
- near(Math.abs(s.heading),Math.PI); near(s.vx,65); near(s.vy,0); near(s.x-x,65); near(s.fuel,fuel); near(s.ax,0); near(s.ay,0);
- advance(s,{up:true},0.5); near(s.vx,32.5); near(s.vy,0); assert.ok(s.fuel<fuel); near(s.oxygen,83.5);
+ near(Math.abs(s.heading),Math.PI); near(s.vx,35); near(s.vy,0); near(s.x-x,35); near(s.fuel,fuel); near(s.ax,0); near(s.ay,0);
+ advance(s,{up:true},0.5); near(s.vx,17.5); near(s.vy,0); assert.ok(s.fuel<fuel); near(s.oxygen,83.5);
 });
 test('pause freezes all simulation state, resume continues',()=>{
  const s=flightState(); advance(s,{up:true},0.5); togglePause(s); const frozen=structuredClone(s);
@@ -23,7 +23,7 @@ test('pause freezes all simulation state, resume continues',()=>{
  togglePause(s); advance(s,{},0.5); assert.ok(s.x>frozen.x); near(s.vx,frozen.vx);
 });
 test('boundary ends and freezes run; fresh state resets everything',()=>{
- const s=flightState(); advance(s,{up:true},5); assert.equal(s.ended,true); const ended=structuredClone(s);
+ const s=flightState(); advance(s,{up:true},7); assert.equal(s.reason,'Flight boundary crossed'); assert.equal(s.ended,true); const ended=structuredClone(s);
  advance(s,{up:true},1); togglePause(s); assert.deepEqual(s,ended);
  const fresh=createState(); assert.equal(fresh.ended,false); assert.equal(fresh.paused,false); near(fresh.oxygen,86); near(fresh.fuel,100); assert.equal(fresh.astronauts.length,2);
 });

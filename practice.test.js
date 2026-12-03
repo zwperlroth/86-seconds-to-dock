@@ -29,7 +29,7 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   fly(s, 0.25);
   assert.equal(s.practice.stage, 'thrust');
   flyThroughBrake(s);
-  fly(s, 0.16, { up: true });
+  fly(s, 0.28, { up: true }); // Coast toward the suit, then into the rotating opening.
   fly(s, 7);
   fireTether(s);
   assert.equal(s.practice.stage, 'latch', 'Firing alone has not caught anyone');

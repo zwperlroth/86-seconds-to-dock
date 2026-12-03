@@ -1,4 +1,4 @@
-import { createState } from './physics.js?v=9';
+import { createState } from './physics.js?v=11';
 
 // Spawn coordinates are offsets from the station. Keep each offset within the
 // short side of the arena so the same geometry also fits after a quarter-turn.

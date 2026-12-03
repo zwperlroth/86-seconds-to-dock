@@ -9,7 +9,7 @@ export const CONFIG = Object.freeze({
   oxygenCapacity: 86, oxygenWarningSeconds: 10,
   stationRadius: 100, stationTurnRate: 0.014, portHalfWidth: 18,
   dockAngle: 25 * Math.PI / 180, dockSpeed: 18, bumpSpeed: 7,
-  thrust: 65, turnRate: Math.PI, fuelCapacity: 100, fuelBurnRate: 8,
+  thrust: 35, turnRate: Math.PI, fuelCapacity: 100, fuelBurnRate: 8,
   fixedStep: 1 / 120, maxFrameTime: 0.25,
 });
 export function createState() {

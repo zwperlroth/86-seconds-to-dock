@@ -186,7 +186,7 @@ test('complete default mission through Space, rotation, thrust, and coast', () =
   assert.equal(crewCount(state), 2);
   fly(state, (Math.PI + state.heading) / CONFIG.turnRate, { left: true });
   fly(state, 1.5); // Wait for the rotating opening to enter the return path.
-  fly(state, 0.16, { up: true });
+  fly(state, 0.3, { up: true }); // Enter at 10.5 u/s.
   fly(state, 12);
   assert.equal(state.result, 'Full Rescue', state.reason || state.notice);
   assert.ok(state.oxygen > 0 && state.fuel > 0);

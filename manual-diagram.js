@@ -1,4 +1,4 @@
-import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=9';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=11';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
