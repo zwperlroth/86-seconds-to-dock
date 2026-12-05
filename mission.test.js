@@ -87,17 +87,17 @@ for (const [description, setup] of [
   });
 }
 
-test('the 28-unit hull clears a 36-unit port at 4 units off-center and clips just beyond it', () => {
-  for (const offset of [4, 4.01]) {
+test('the 23-unit hull clears a 41.4-unit port at 9.2 units off-center and clips just beyond it', () => {
+  for (const offset of [9.2, 9.21]) {
     const state = stationApproach({ offset });
     // Isolate lateral clearance from the moving port's angular sweep.
     state.station.angularVelocity = 0;
     state.vy = 0;
     fly(state, 3);
-    if (offset === 4) assert.equal(state.result, 'Rescue', state.notice);
+    if (offset === 9.2) assert.equal(state.result, 'Rescue', state.notice);
     else {
       assert.equal(state.ended, false);
-      assert.ok(state.vx > 0, 'The larger hull should bump the port wall');
+      assert.ok(state.vx > 0, 'The hull should bump the port wall');
     }
   }
 });

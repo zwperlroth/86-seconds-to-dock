@@ -1,4 +1,4 @@
-import { CONFIG } from './physics.js?v=11';
+import { CONFIG } from './physics.js?v=12';
 
 // Vector artwork in local world coordinates. The caller places and rotates each piece.
 const ink = '#28241e';
@@ -139,7 +139,11 @@ function collar(ctx, angle) {
 }
 
 export function drawOrbitalPlate(ctx) {
+  const plateRadius = 100;
+  const scale = CONFIG.stationRadius / plateRadius;
+  const jawOffset = CONFIG.portHalfWidth / scale;
   ctx.save();
+  ctx.scale(scale, scale);
   ctx.strokeStyle = ink;
   ctx.lineWidth = 1.15;
   ctx.lineJoin = 'round';
@@ -148,12 +152,12 @@ export function drawOrbitalPlate(ctx) {
   // Clip the structure first to its circular collision envelope, then carve
   // the straight-sided opening to exactly the width checked by the simulator.
   ctx.beginPath();
-  ctx.arc(0, 0, CONFIG.stationRadius, 0, tau);
+  ctx.arc(0, 0, plateRadius, 0, tau);
   ctx.clip();
   ctx.save();
   ctx.beginPath();
   ctx.rect(-110, -110, 220, 220);
-  ctx.rect(28, -CONFIG.portHalfWidth, 82, CONFIG.portHalfWidth * 2);
+  ctx.rect(28, -jawOffset, 82, jawOffset * 2);
   ctx.clip('evenodd');
   brokenWing(ctx, -2.52, 39, 9);
   brokenWing(ctx, -.84, 34, 11);
@@ -163,13 +167,13 @@ export function drawOrbitalPlate(ctx) {
 
   ctx.strokeStyle = ink;
   ctx.lineWidth = 1.2;
-  ringSector(ctx, -Math.PI, Math.PI, 78.5, CONFIG.stationRadius, shadow);
+  ringSector(ctx, -Math.PI, Math.PI, 78.5, plateRadius, shadow);
   for (let i = 0; i < 16; i++) housing(ctx, i);
   for (let i = 1; i < 4; i++) collar(ctx, i * Math.PI / 2);
   ctx.strokeStyle = highlight;
   ctx.lineWidth = .75;
   ctx.beginPath();
-  ctx.arc(0, 0, CONFIG.stationRadius - .4, 0, tau);
+  ctx.arc(0, 0, plateRadius - .4, 0, tau);
   ctx.stroke();
 
   // Parabolic antenna and hinged feed bracket mounted in a free interior bay.
@@ -213,7 +217,7 @@ export function drawOrbitalPlate(ctx) {
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.scale(1, side);
-    ctx.translate(0, CONFIG.portHalfWidth);
+    ctx.translate(0, jawOffset);
     ctx.lineWidth = .65;
     ctx.strokeStyle = ink;
     plate(ctx, [[74,.4],[100,.4],[98,8],[78,8],[74,5]], shadow);

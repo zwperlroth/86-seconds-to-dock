@@ -1,4 +1,5 @@
-import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=11';
+import { CONFIG } from './physics.js?v=12';
+import { drawCapsule, drawSuit, drawOrbitalPlate } from './flight-art.js?v=12';
 
 const canvas = document.querySelector('#manualDiagram');
 const ctx = canvas.getContext('2d');
@@ -71,7 +72,7 @@ function drawDockingDiagram() {
   pen.save();
   pen.translate(hub.x, hub.y);
   pen.rotate(currentAngle);
-  pen.scale(rim / 100, rim / 100);
+  pen.scale(rim / CONFIG.stationRadius, rim / CONFIG.stationRadius);
   drawOrbitalPlate(pen);
   pen.restore();
 

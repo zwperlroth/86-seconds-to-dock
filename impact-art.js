@@ -1,4 +1,4 @@
-import { capsuleArtScale, drawCapsule } from './flight-art.js?v=11';
+import { capsuleArtScale, drawCapsule } from './flight-art.js?v=12';
 
 const tau = Math.PI * 2;
 const blood = ['#b93b3a', '#dd5047', '#972e37', '#eb7062'];

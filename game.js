@@ -1,12 +1,12 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=11';
-import { chooseMission, createMission } from './layouts.js?v=11';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=11';
+} from './physics.js?v=12';
+import { chooseMission, createMission } from './layouts.js?v=12';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=12';
 import { createFlightAudio } from './audio.js?v=10';
-import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=11';
-import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=11';
+import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
+import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
