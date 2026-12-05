@@ -99,23 +99,25 @@ export function drawStationCourse(ctx, station, x, y, scale, seconds) {
 }
 
 // Keep survey annotations legible at map scale. They fade as the station fills the frame.
-export function drawSurveyLabels(ctx, state, camera, prelaunchSeconds = 0) {
+export function drawSurveyLabels(ctx, state, camera, prelaunchSeconds = 0, logicalPerPixel = 1) {
   const overview = Math.min((W - 50) / state.worldWidth, (H - 50) / state.worldHeight);
   const zoomProgress = (camera.zoom - overview) / (TRACK_ZOOM - overview);
   const opacity = 1 - ease((zoomProgress - .18) / .62);
   if (!opacity) return;
   ctx.save();
   ctx.globalAlpha = opacity;
-  ctx.font = 'bold 10px "Courier New", monospace';
+  const fontSize = Math.max(16, 14 * logicalPerPixel);
+  ctx.font = 'bold ' + fontSize + 'px "Courier New", monospace';
   function identify(body, name, color, lift) {
     const x = W / 2 + (body.x - camera.x) * camera.zoom;
     const y = H / 2 + (body.y - camera.y) * camera.zoom - lift;
+    const baseline = Math.max(fontSize + 3, Math.min(H - 5, y - 4));
     const width = ctx.measureText(name).width + 6;
     const left = Math.max(5, Math.min(W - width - 5, x + 9));
     ctx.strokeStyle = color; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 7, y - 7); ctx.lineTo(left + 2, y - 7); ctx.stroke();
-    ctx.fillStyle = '#131719'; ctx.fillRect(left, y - 14, width, 13);
-    ctx.fillStyle = color; ctx.fillText(name, left + 3, y - 4);
+    ctx.fillStyle = '#131719'; ctx.fillRect(left, baseline - fontSize, width, fontSize * 1.25);
+    ctx.fillStyle = color; ctx.fillText(name, left + 3, baseline);
   }
   const station = state.station;
   if (station.vx || station.vy) {
@@ -150,22 +152,24 @@ function chartProjection(state, camera, seconds, w, h) {
   return { centerX: (minX + maxX) / 2, centerY: (minY + maxY) / 2, scale };
 }
 
-export function drawNavigation(ctx, state, camera) {
+export function drawNavigation(ctx, state, camera, logicalPerPixel = 1) {
   const drifting = Boolean(state.station.vx || state.station.vy);
   const seconds = drifting ? (state.practice ? stationDriftRemaining(state) : state.oxygen) : 0;
-  const w = 176, h = 106, left = W - w - 16;
+  const fontSize = Math.max(15, Math.min(32, 13 * logicalPerPixel));
+  const w = 13 * fontSize, h = 106, left = W - w - 16;
   const { centerX, centerY, scale } = chartProjection(state, camera, seconds, w, h);
-  const legendHeight = drifting ? 33 : 19;
+  const lineHeight = fontSize * 1.3;
+  const legendHeight = (drifting ? 2 : 1) * lineHeight + 4;
   const top = H - h - legendHeight - 11;
   const x = worldX => left + w / 2 + (worldX - centerX) * scale;
   const y = worldY => top + h / 2 + (worldY - centerY) * scale;
   ctx.save();
   ctx.fillStyle = '#121713ed'; ctx.strokeStyle = '#928775'; ctx.lineWidth = 1;
-  ctx.fillRect(left - 5, top - 18, w + 10, h + legendHeight + 18);
-  ctx.strokeRect(left - 5, top - 18, w + 10, h + legendHeight + 18);
-  ctx.font = 'bold 10px "Courier New", monospace'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#eddbb9'; ctx.fillText('SECTOR NAV', left + 1, top - 8);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#aaab95'; ctx.fillText('N ↑', left + w, top - 8);
+  ctx.fillRect(left - 5, top - lineHeight, w + 10, h + legendHeight + lineHeight);
+  ctx.strokeRect(left - 5, top - lineHeight, w + 10, h + legendHeight + lineHeight);
+  ctx.font = 'bold ' + fontSize + 'px "Courier New", monospace'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#eddbb9'; ctx.fillText('SECTOR NAV', left + 1, top - lineHeight / 2);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#aaab95'; ctx.fillText('N ↑', left + w, top - lineHeight / 2);
   ctx.textAlign = 'left'; ctx.fillStyle = '#1b2422'; ctx.fillRect(left, top, w, h);
   ctx.save();
   ctx.beginPath(); ctx.rect(left, top, w, h); ctx.clip();
@@ -191,12 +195,12 @@ export function drawNavigation(ctx, state, camera) {
   ctx.translate(x(state.x), y(state.y)); ctx.rotate(state.heading);
   ctx.fillStyle = '#fff0ce'; ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-3.4, 3.1);
   ctx.lineTo(-2, 0); ctx.lineTo(-3.4, -3.1); ctx.closePath(); ctx.fill(); ctx.restore();
-  ctx.font = '10px "Courier New", monospace';
-  ctx.fillStyle = '#fff0ce'; ctx.fillText('▸ YOU', left + 2, top + h + 10);
-  ctx.fillStyle = '#ff9f54'; ctx.fillText('● EVA', left + 62, top + h + 10);
-  ctx.fillStyle = '#dcceae'; ctx.fillText('○ PORT', left + 119, top + h + 10);
+  ctx.font = fontSize + 'px "Courier New", monospace';
+  ctx.fillStyle = '#fff0ce'; ctx.fillText('▸ YOU', left + 2, top + h + lineHeight / 2 + 2);
+  ctx.fillStyle = '#ff9f54'; ctx.fillText('● EVA', left + w * .35, top + h + lineHeight / 2 + 2);
+  ctx.fillStyle = '#dcceae'; ctx.fillText('○ PORT', left + w * .68, top + h + lineHeight / 2 + 2);
   if (drifting) {
-    ctx.fillStyle = '#8dd2c3'; ctx.fillText(state.practice ? '⇢ DRIFT END' : '⇢ STATION AT 0:00', left + 2, top + h + 24);
+    ctx.fillStyle = '#8dd2c3'; ctx.fillText(state.practice ? '⇢ DRIFT END' : '⇢ STATION AT 0:00', left + 2, top + h + lineHeight * 1.5 + 2);
   }
   ctx.restore();
 }

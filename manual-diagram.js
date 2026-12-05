@@ -31,10 +31,10 @@ function guide(y, objectX, name) {
   ctx.lineTo(objectX - 26, y);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = 'bold 12px monospace';
+  ctx.font = 'bold 16px monospace';
   const labelWidth = ctx.measureText(name).width;
   ctx.fillStyle = '#242a24';
-  ctx.fillRect(19, y - 8, labelWidth + 10, 15);
+  ctx.fillRect(19, y - 11, labelWidth + 8, 20);
   ctx.fillStyle = cream;
   ctx.fillText(name, 20, y + 4);
 }
@@ -54,7 +54,7 @@ guide(139, 120, 'ASTRONAUT');
 arrow(208, 55, 96);
 arrow(208, 139, 96);
 ctx.fillStyle = cream;
-ctx.font = '11px monospace';
+ctx.font = '15px monospace';
 ctx.fillText('TRAVEL', 208, 35);
 
 // Enlarge the angular lead on this teaching plate so the two port positions
@@ -119,8 +119,8 @@ function drawDockingDiagram() {
   pen.lineTo(224, hub.y + 3);
   pen.stroke();
   pen.fillStyle = cream;
-  pen.font = 'bold 12px monospace';
-  pen.fillText('NOSE INWARD', 186, hub.y - 12);
+  pen.font = 'bold 16px monospace';
+  pen.fillText('NOSE INWARD', 178, hub.y - 16);
 
   function callout(x, y, endX, endY, text, color) {
     pen.strokeStyle = color;
@@ -136,8 +136,8 @@ function drawDockingDiagram() {
   callout(nowX + 3, nowY - 3, 161, 28, 'PORT NOW', cream);
   callout(futureX + 5, hub.y + 8, 163, 110, 'PORT +3 s', orange);
   pen.fillStyle = '#c1b89c';
-  pen.font = 'italic 11px Georgia, serif';
-  pen.fillText('Port rotation enlarged for clarity.', 168, 136);
+  pen.font = 'italic 15px Georgia, serif';
+  pen.fillText('Rotation enlarged for clarity.', 156, 138);
 }
 drawDockingDiagram();
 

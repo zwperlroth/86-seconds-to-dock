@@ -11,7 +11,7 @@ import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=16';
 import { renderRoster } from './roster.js?v=18';
 
-import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=18';
+import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=20';
 
 const best = loadBest();
 const canvas = document.querySelector('#flight');
@@ -73,7 +73,7 @@ function begin(next) {
   hud.overlay.hidden = true;
   hud.tutorial.hidden = !practice;
   hud.skipPractice.hidden = !practice;
-  hud.repeatPractice.hidden = !practice;
+  hud.repeatPractice.textContent = practice ? 'Repeat Tutorial' : 'Tutorial';
   hud.newMission.hidden = practice;
   hud.restart.textContent = practice ? 'Repeat Tutorial' : 'Retry This Layout';
   hud.dialogNewMission.textContent = 'Mission Roster';
@@ -225,16 +225,18 @@ function predict(body, color) {
     ctx.restore();
   }
 }
-function label(text, x, y, color = '#dfcfaf') {
-  ctx.font = '9px "Courier New", monospace';
+function label(text, x, y, size, camera, color = '#dfcfaf') {
+  const halfWidth = CONFIG.width / (2 * camera.zoom);
+  if (Math.abs(x - camera.x) > halfWidth) return;
+  ctx.font = 'bold ' + size + 'px "Courier New", monospace';
   const width = ctx.measureText(text).width;
-  ctx.fillStyle = '#121411d9'; ctx.fillRect(x-2,y-9,width+4,12);
-  ctx.fillStyle = color; ctx.fillText(text,x,y);
+  const left = Math.max(camera.x - halfWidth + 3, Math.min(x, camera.x + halfWidth - width - 3));
+  ctx.fillStyle = '#121411e8'; ctx.fillRect(left - 2, y - size, width + 4, size * 1.3);
+  ctx.fillStyle = color; ctx.fillText(text, left, y);
 }
 // Put the two identification plates on opposite sides of their subjects.
-function tutorialCallout(body, text, direction, radius, color) {
+function tutorialCallout(body, text, direction, radius, color, size) {
   ctx.save();
-  const size = Math.max(13, 11 * CONFIG.width / canvas.clientWidth);
   ctx.font = 'bold ' + size + 'px "Courier New", monospace';
   const width = ctx.measureText(text).width + size;
   const height = size * 1.6;
@@ -255,7 +257,7 @@ function tutorialCallout(body, text, direction, radius, color) {
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
-function drawStation(scene) {
+function drawStation(scene, camera, labelSize) {
   const station = scene.station;
   ctx.save(); ctx.translate(station.x, station.y); ctx.rotate(station.angle);
   ctx.drawImage(stationArt,-160,-160,320,320);
@@ -281,7 +283,8 @@ function drawStation(scene) {
     else if (count >= state.quota) cue = 'Quota met · dock or go for all ' + state.astronauts.length;
     else cue = (state.quota - count) + ' more needed to clear level';
   }
-  label(cue, port.x+25,y,'#eebc87');
+  const cueSize = surveyTime < INTRO_SECONDS ? Math.min(labelSize, 12) : labelSize;
+  label(cue, port.x + 25, y, cueSize, camera, '#eebc87');
 }
 function drawDebris(fragment, index) {
   ctx.save(); ctx.translate(fragment.x,fragment.y);
@@ -306,12 +309,14 @@ function paint(aftermathSeconds) {
   ctx.setTransform(width / CONFIG.width,0,0,height / CONFIG.height,0,0);
   const scene = surveyScene();
   const camera = flightCamera(scene, surveyTime);
+  const logicalPerPixel = CONFIG.width / Math.max(1, canvas.clientWidth);
+  const labelSize = Math.max(15, 14 * logicalPerPixel) / camera.zoom;
   ctx.save();
   drawDeepSpace(ctx, scene, camera);
   ctx.translate(CONFIG.width / 2, CONFIG.height / 2);
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
-  drawStation(scene);
+  drawStation(scene, camera, labelSize);
   state.debris.forEach(drawDebris);
   if (!state.wreck) predict(state, '#decfae');
   if (!state.wreck && state.tether.phase !== 'idle') {
@@ -325,7 +330,7 @@ function paint(aftermathSeconds) {
     if (person.status === 'boarded') return;
     if (person.status === 'free') predict(person, '#d59e61');
     ctx.save(); ctx.translate(person.x,person.y); drawSuit(ctx, person.status === 'dead', state.elapsed, index); ctx.restore();
-    if (person.status === 'free' && !orienting && surveyTime >= INTRO_SECONDS) label(`EVA ${index+1}`,person.x + CONFIG.astronautRadius + 2, person.y - CONFIG.astronautRadius / 2,'#efb174');
+    if (person.status === 'free' && !orienting && surveyTime >= INTRO_SECONDS) label(`EVA ${index+1}`,person.x + CONFIG.astronautRadius + 2, person.y - CONFIG.astronautRadius / 2, labelSize, camera, '#efb174');
   });
   if (state.wreck) {
     drawShipImpact(ctx, state.wreck, aftermathSeconds);
@@ -344,14 +349,14 @@ function paint(aftermathSeconds) {
     }
   }
   if (orienting) {
-    tutorialCallout(state, 'YOUR SHIP', -1, CONFIG.noseOffset, '#f2dfb9');
-    tutorialCallout(state.astronauts[0], 'ASTRONAUT', 1, CONFIG.astronautRadius, '#ffad67');
+    tutorialCallout(state, 'YOUR SHIP', -1, CONFIG.noseOffset, '#f2dfb9', labelSize * 1.2);
+    tutorialCallout(state.astronauts[0], 'ASTRONAUT', 1, CONFIG.astronautRadius, '#ffad67', labelSize * 1.2);
   } else if (!state.wreck && surveyTime >= INTRO_SECONDS && Math.hypot(state.vx,state.vy) < 0.1) {
-    label('YOU',state.x-10,state.y+25);
+    label('YOU', state.x - 10, state.y + 25, labelSize, camera);
   }
   ctx.restore();
-  if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, scene, camera, INTRO_SECONDS - surveyTime);
-  else drawNavigation(ctx, state, camera);
+  if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, scene, camera, INTRO_SECONDS - surveyTime, logicalPerPixel);
+  else drawNavigation(ctx, state, camera, logicalPerPixel);
 }
 function showApproach(count) {
   const approach = dockingApproach(state);

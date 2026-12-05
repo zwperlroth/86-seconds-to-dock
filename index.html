@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css?v=17">
+  <link rel="stylesheet" href="./style.css?v=20">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -114,19 +114,19 @@
         <div class="lesson-copy"><h2 id="lessonTitle"></h2><p id="lessonText"></p></div>
         <div id="lessonKeys" class="lesson-keys"></div>
       </section>
-      <div class="overlay" id="overlay" hidden>
-        <section class="dialog" role="dialog" aria-labelledby="message">
-          <div class="strip"></div><p class="overline" id="report">Flight report</p>
-          <h2 id="message">Orbital rescue</h2><p id="detail"></p>
-          <dl id="results" hidden>
-            <div><dt>Crew returned</dt><dd id="returned"></dd></div>
-            <div><dt>Oxygen</dt><dd id="finalOxygen"></dd></div>
-            <div><dt>Fuel</dt><dd id="finalFuel"></dd></div>
-          </dl>
-          <p id="quotaResult" hidden></p>
-          <div class="buttons"><button id="nextLevel" hidden>Next Level</button><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">Mission Roster</button></div>
-        </section>
-      </div>
+    </div>
+    <div class="overlay" id="overlay" hidden>
+      <section class="dialog" role="dialog" aria-labelledby="message">
+        <div class="strip"></div><p class="overline" id="report">Flight report</p>
+        <h2 id="message">Orbital rescue</h2><p id="detail"></p>
+        <dl id="results" hidden>
+          <div><dt>Crew returned</dt><dd id="returned"></dd></div>
+          <div><dt>Oxygen</dt><dd id="finalOxygen"></dd></div>
+          <div><dt>Fuel</dt><dd id="finalFuel"></dd></div>
+        </dl>
+        <p id="quotaResult" hidden></p>
+        <div class="buttons"><button id="nextLevel" hidden>Next Level</button><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">Mission Roster</button></div>
+      </section>
     </div>
     <div id="approach" hidden>
       <strong>Port approach</strong>
@@ -138,14 +138,14 @@
       <span><kbd>← →</kbd> Rotate</span><span><kbd>↑</kbd> Thrust</span><span><kbd>Space</kbd> Tether</span><span><kbd>P</kbd> Pause</span><span><kbd>R</kbd> Retry</span>
       <nav class="flight-actions" aria-label="Mission actions">
         <button type="button" id="skipPractice" hidden>Skip Tutorial</button>
-        <button type="button" id="repeatPractice" hidden>Repeat Tutorial</button>
+        <button type="button" id="repeatPractice">Tutorial</button>
         <button type="button" id="newMission">Mission Roster</button>
         <button type="button" id="soundToggle" aria-pressed="true">Sound on</button>
         <button type="button" id="backManual">Flight Manual</button>
       </nav>
     </footer>
   </main>
-  <script type="module" src="./manual-diagram.js?v=12"></script>
-  <script type="module" src="./game.js?v=19"></script>
+  <script type="module" src="./manual-diagram.js?v=20"></script>
+  <script type="module" src="./game.js?v=20"></script>
 </body>
 </html>
