@@ -1,3 +1,30 @@
+/**
+ * @file 86 Seconds to Dock
+ * Rescue the crew and dock at the striped port before the 86-second oxygen supply runs out.
+ *
+ * Controls
+ *   Left / Right rotate the ship. Hold Up to thrust along the nose and release it
+ *   to coast. To brake, turn against the travel arrow and thrust.
+ *   Space fires the nose tether. Match the astronaut’s drift before firing.
+ *   To dock, coast nose-first between the stripes at 18 u/s or less relative to the port.
+ *   Enter skips the camera survey. P pauses or resumes. R retries the same layout
+ *   or repeats the tutorial. The Sound button toggles audio.
+ *
+ * Audio manifest
+ *   Web Audio synthesizes five original mission scores, a quiet tutorial loop,
+ *   and an oxygen-depletion ending. Effects include engine rumble during thrust,
+ *   a tether latch click, a boarding chirp, button clicks, and a warning tick
+ *   during the last ten seconds of oxygen.
+ *
+ * Visual manifest
+ *   Canvas draws the parallax stars, ivory capsule and four-frame exhaust plume,
+ *   animated orange astronauts, moving debris, and rotating station with broken
+ *   solar panels and a striped docking port. The tether extends and reels in.
+ *   Drift predictions and a sector chart guide the approach. Impacts scatter
+ *   ship fragments or red droplets. The interface includes an illustrated flight
+ *   manual, mission roster, tutorial key diagrams, velocity and tank gauges,
+ *   crew seats, countdown clock, docking cues, and mission results.
+ */
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
