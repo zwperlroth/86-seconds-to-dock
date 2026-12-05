@@ -14,17 +14,17 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | P | Pause or resume |
 | R | Retry the same layout and orientation, or repeat the tutorial |
 
-**Launch Mission** opens the Mission Roster. Selecting a level starts its clock. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
+**Launch Mission** opens the Mission Roster. Selecting a level starts the flight. Long Range opens with a sector survey before its clock starts. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
 
 | Level | Crew to return | Thrust (u/s²) | Full burn time | Station speed |
 | --- | --- | --- | --- | --- |
 | First Contact | 1 of 1 | 35 | 12.5 s | Base |
 | Rescue Pair | 2 of 2 | 35 | 12.5 s | Base |
 | The Crossing | 2 of 2 | 55 | 10.5 s | +10% |
-| The Fork | 2 of 3 | 75 | 8.5 s | +20% |
 | Broken Orbit | 4 of 5 | 100 | 6.5 s | +30% |
+| Long Range | 4 of 5 | 100 | 6.5 s | +30% |
 
-Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. The Fork spreads three pickups across separate arms. Broken Orbit places five suits along an arc around the station. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
+Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. Broken Orbit places five suits along an arc around the station. Long Range opens on a larger sector, zooms toward the station, then pans to the rescue vessel. The view follows your ship while the navigation chart shows the route home. Nearby stars move faster than the distant field. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
 
 Choose **TUTORIAL** for one astronaut, unlimited fuel and oxygen, a rotating port, and a clear flight area. The prompts respond to what your ship does. Build a little speed, release thrust to coast, turn against your velocity and thrust to brake, then match drift, latch, and dock. Use **Skip Tutorial** to launch a timed mission or **Repeat Tutorial** to start the lesson again.
 
@@ -48,7 +48,7 @@ A fatal hull collision with an astronaut sends a brief spray of red droplets alo
 
 The ship has a four-frame exhaust animation at 12 fps. Engine rumble follows thrust, the tether clicks on contact with a successful latch, and a two-note chirp marks boarding. In timed missions a warning ticks once per remaining second from ten through one.
 
-Each level has its own original synth score. First Contact uses the original launch theme, Rescue Pair uses a call and response, The Crossing emphasizes syncopation, The Fork uses bells in triplets, and Broken Orbit mixes uneven bass pulses with octave brass. Each builds toward the oxygen deadline. Pausing preserves the playback position. Retry starts the score from its first bar. When oxygen reaches zero, a descending brass phrase resolves into a low minor chord that rings out over the mission report. The tutorial loops the quiet opening four bars at a steady intensity. The title has button sounds only. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
+Each level has its own original synth score. First Contact uses the original launch theme, Rescue Pair uses a call and response, The Crossing emphasizes syncopation, Broken Orbit mixes uneven bass pulses with octave brass, and Long Range builds from an echoing beacon into a galloping finale. Each builds toward the oxygen deadline. Pausing preserves the playback position. Retry starts the score from its first bar. When oxygen reaches zero, a descending brass phrase resolves into a low minor chord that rings out over the mission report. The tutorial loops the quiet opening four bars at a steady intensity. The title has button sounds only. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
 
 ## Verify
 

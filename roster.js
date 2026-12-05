@@ -1,12 +1,14 @@
-import { LEVELS, isUnlocked } from './campaign.js?v=14';
-import { createMission } from './layouts.js?v=14';
-import { CONFIG } from './physics.js?v=14';
+import { LEVELS, isUnlocked } from './campaign.js?v=15';
+import { createMission } from './layouts.js?v=15';
+import { CONFIG } from './physics.js?v=15';
 
 function drawChart(canvas, level) {
   const state = createMission({ level, layout: 0, turn: 0 });
   const ctx = canvas.getContext('2d');
-  ctx.scale(canvas.width / CONFIG.width, canvas.height / CONFIG.height);
-  const { width, height, boundaryInset, stationRadius } = CONFIG;
+  const { worldWidth: width, worldHeight: height } = state;
+  const { boundaryInset, stationRadius } = CONFIG;
+  ctx.scale(canvas.width / width, canvas.height / height);
+  const symbolScale = width / CONFIG.width;
 
   ctx.fillStyle = '#202c29';
   ctx.fillRect(0, 0, width, height);
@@ -40,7 +42,7 @@ function drawChart(canvas, level) {
   ctx.fillStyle = '#ada789';
   for (const part of state.debris) {
     ctx.save(); ctx.translate(part.x, part.y); ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-8, -8, 16, 16); ctx.restore();
+    ctx.scale(symbolScale, symbolScale); ctx.fillRect(-8, -8, 16, 16); ctx.restore();
   }
   for (const suit of state.astronauts) {
     ctx.strokeStyle = '#ffb06e';
@@ -50,9 +52,9 @@ function drawChart(canvas, level) {
     ctx.lineTo(suit.x + suit.vx * 13, suit.y + suit.vy * 13);
     ctx.stroke();
     ctx.fillStyle = '#ff9e54';
-    ctx.beginPath(); ctx.arc(suit.x, suit.y, 16, 0, 2 * Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.arc(suit.x, suit.y, 16 * symbolScale, 0, 2 * Math.PI); ctx.fill();
   }
-  ctx.translate(state.x, state.y); ctx.rotate(state.heading);
+  ctx.translate(state.x, state.y); ctx.rotate(state.heading); ctx.scale(symbolScale, symbolScale);
   ctx.fillStyle = '#fff3cf';
   ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-16, 15); ctx.lineTo(-10, 0);
   ctx.lineTo(-16, -15); ctx.closePath(); ctx.fill();

@@ -238,31 +238,36 @@ function crossing(out, start, bar, noise) {
   }
 }
 
-function fork(out, start, bar, noise) {
-  // Three high beacons spiral through compound subdivisions of the same bar.
-  const bass = [43, 39, 34, 38][bar % 4];
-  const bells = [[74, 77, 82], [75, 79, 82], [74, 77, 81], [73, 76, 81]][bar % 4];
-  brass(out, start, 3.4, bass, .049);
-  for (let n = 0; n < 6; n++) {
-    const at = start + n * BAR / 6;
-    const pitch = bells[(bar % 8 < 4 ? n : 5 - n) % 3];
-    note(out, at, .87 * BEAT, pitch, n % 3 === 0 ? .085 : .045, .35);
-    note(out, at + .14, .38 * BEAT, pitch + 12, .016, .1);
+function longRange(out, start, bar, noise) {
+  // An ascending call leaves space for its echo, high above the slow-moving bass.
+  const root = [38, 34, 41, 36, 43, 39, 38, 33][bar % 8];
+  const call = [[69, 74], [65, 72], [69, 76], [67, 74],
+    [70, 77], [67, 75], [65, 74], [64, 73]][bar % 8];
+  brass(out, start, 3.4, root, .052);
+  for (const [i, beat] of [.5, 2].entries()) {
+    const at = start + BEAT * beat;
+    note(out, at, BEAT * .82, call[i], .089, .17);
+    note(out, at + .5 * BEAT, .52 * BEAT, call[i], .033, .10);
   }
   if (bar >= 8) {
-    brass(out, start + BEAT, 1.7, bells[1] - 12, .053);
-    drum(out, start, .11);
+    for (const beat of [0, 1.75, 2.5]) {
+      note(out, start + beat * BEAT, .48 * BEAT, root + 12, .085, .41);
+    }
   }
   if (bar >= 16) {
-    for (let n = 0; n < 6; n++) {
-      note(out, start + n * BAR / 6, .42 * BEAT, bass + (n % 3 ? 7 : 0), .092, .36);
-    }
-    drum(out, start + 2 * BEAT, .13);
+    brass(out, start + BEAT, 2.7, call[0] - 12, .072);
+    for (const beat of [0, 2]) drum(out, start + beat * BEAT, .13);
+    snare(out, start + 3 * BEAT, .105, noise);
   }
   if (bar >= 26) {
-    brass(out, start, 2.56, bells[2], .078);
-    brass(out, start + 2.67 * BEAT, 1.18, bells[1], .074);
-    for (let n = 0; n < 6; n++) snare(out, start + (2 + n / 3) * BEAT, .045 + .012 * n, noise);
+    for (let beat = 0; beat < 4; beat++) {
+      for (const offset of [0, .5, .75]) {
+        const at = start + (beat + offset) * BEAT;
+        note(out, at, .20 * BEAT, root + (offset ? 19 : 12), .074, .47);
+      }
+    }
+    brass(out, start + 2 * BEAT, 1.86, call[1], .086);
+    for (const beat of [1.75, 3.5, 3.75]) snare(out, start + beat * BEAT, .08, noise);
   }
 }
 
@@ -297,7 +302,7 @@ function orbit(out, start, bar, noise) {
   }
 }
 
-const campaignBars = { 2: relay, 3: crossing, 4: fork, 5: orbit };
+const campaignBars = { 2: relay, 3: crossing, 4: orbit, 5: longRange };
 
 function campaignScore(ctx, level) {
   return samples(ctx, SCORE_BARS * BAR, out => {

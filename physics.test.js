@@ -50,3 +50,21 @@ test('a full mission tank supplies 12.5 seconds of thrust while the tutorial tan
     else near(Math.hypot(s.vx, s.vy), speed);
   }
 });
+
+test('wide-sector collisions use the moving world border for vessel, suits and debris', () => {
+  const s = createState(2400, 1440);
+  Object.assign(s, {x: 1800, y: 1050, vx: 5, vy: 0});
+  const suit = {x: 1900, y: 1100, vx: 4, vy: 3, status: 'free'};
+  const fragment = {x: 1850, y: 900, vx: 4, vy: 3, radius: 8};
+  s.astronauts = [suit]; s.debris = [fragment];
+  advance(s, {}, .5);
+  assert.equal(s.ended, false);
+  near(suit.x, 1902); near(fragment.y, 901.5);
+  suit.x = s.worldWidth - CONFIG.boundaryInset - CONFIG.astronautRadius;
+  fragment.y = s.worldHeight - CONFIG.boundaryInset - fragment.radius;
+  step(s, {}, CONFIG.fixedStep);
+  assert.ok(suit.vx < 0 && fragment.vy < 0);
+  s.x = s.worldWidth - CONFIG.boundaryInset - CONFIG.shipRadius;
+  step(s, {}, CONFIG.fixedStep);
+  assert.equal(s.reason, 'Flight boundary crossed');
+});

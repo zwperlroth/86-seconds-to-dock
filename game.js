@@ -1,15 +1,17 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=14';
-import { chooseMission, createMission } from './layouts.js?v=14';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=14';
-import { createFlightAudio } from './audio.js?v=14';
+} from './physics.js?v=15';
+import { chooseMission, createMission } from './layouts.js?v=15';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=15';
+import { createFlightAudio } from './audio.js?v=15';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 
-import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=14';
-import { renderRoster } from './roster.js?v=14';
+import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=15';
+import { renderRoster } from './roster.js?v=15';
+
+import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=15';
 
 const best = loadBest();
 const canvas = document.querySelector('#flight');
@@ -24,6 +26,7 @@ const tau = 2 * Math.PI;
 let state = null;
 let selection = null;
 const reportDelayMs = 1000;
+let surveyTime = INTRO_SECONDS;
 let endedAt = null;
 let previousTime = null;
 let accumulator = 0;
@@ -40,12 +43,25 @@ function clearInput() {
   burnTicks = 0;
   sound.engine(false);
 }
+function startFlightMusic() {
+  const flight = state;
+  sound.begin(!flight.practice, () => flight.elapsed, flight.level);
+}
+function finishSurvey() {
+  surveyTime = INTRO_SECONDS;
+  previousTime = null;
+  startFlightMusic();
+}
 function begin(next) {
   clearInput();
   state = next;
   endedAt = null;
   const practice = Boolean(state.practice);
-  sound.begin(!practice, () => next.elapsed, next.level);
+  surveyTime = next.level === 5 ? 0 : INTRO_SECONDS;
+  if (surveyTime < INTRO_SECONDS) {
+    sound.stop();
+    sound.enable();
+  } else startFlightMusic();
   canvas.setAttribute('aria-label', practice
     ? 'Flight tutorial. Your ivory ship starts on the right, with the orange astronaut to its left. Rescue the astronaut and dock at the striped opening.'
     : 'Timed rescue mission. Return at least ' + state.quota + ' of ' + state.astronauts.length + ' astronauts to the striped port.');
@@ -136,6 +152,11 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyR' && !event.repeat) return retry();
   if (event.code === 'KeyP' && !event.repeat) return pause();
   if (state.paused || state.ended || event.target instanceof HTMLButtonElement) return;
+  if (surveyTime < INTRO_SECONDS) {
+    if (event.code === 'Enter' && !event.repeat) finishSurvey();
+    if (event.code === 'Enter' || event.key in keys || event.code === 'Space') event.preventDefault();
+    return;
+  }
   if (event.key in keys || event.code === 'Space') {
     event.preventDefault();
     if (event.repeat) return;
@@ -240,8 +261,8 @@ function predict(body, color) {
 function label(text, x, y, color = '#dfcfaf') {
   ctx.font = '9px "Courier New", monospace';
   const width = ctx.measureText(text).width;
-  const left = Math.max(26, Math.min(x, CONFIG.width - 27 - width));
-  const baseline = Math.max(37, Math.min(y, CONFIG.height - 27));
+  const left = Math.max(26, Math.min(x, state.worldWidth - 27 - width));
+  const baseline = Math.max(37, Math.min(y, state.worldHeight - 27));
   ctx.fillStyle = '#121411d9'; ctx.fillRect(left-2,baseline-9,width+4,12);
   ctx.fillStyle = color; ctx.fillText(text,left,baseline);
 }
@@ -307,7 +328,14 @@ function paint(aftermathSeconds) {
   const height = Math.round(width * CONFIG.height / CONFIG.width);
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   ctx.setTransform(width / CONFIG.width,0,0,height / CONFIG.height,0,0);
-  ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
+  const camera = state.level === 5 ? flightCamera(state, surveyTime) : null;
+  ctx.save();
+  if (camera) {
+    drawDeepSpace(ctx, state, camera);
+    ctx.translate(CONFIG.width / 2, CONFIG.height / 2);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+  } else ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
   drawStation();
   state.debris.forEach(drawDebris);
   if (!state.wreck) predict(state, '#decfae');
@@ -346,6 +374,11 @@ function paint(aftermathSeconds) {
   } else if (!state.wreck && Math.hypot(state.vx,state.vy) < 0.1) {
     label('YOU',state.x-10,state.y+25);
   }
+  ctx.restore();
+  if (camera) {
+    if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, state, camera);
+    else drawNavigation(ctx, state, camera);
+  }
 }
 function showApproach(count) {
   const approach = dockingApproach(state);
@@ -364,6 +397,7 @@ function showApproach(count) {
 }
 
 function flightNotice() {
+  if (surveyTime < INTRO_SECONDS) return 'Sector survey · Locate the station and your vessel. Enter skips to launch.';
   if (state.ended) return state.reason;
   if (state.notice === 'Too fast to latch') {
     return `Too fast to latch · Match the suit’s speed and direction. Fire again at ${CONFIG.latchSpeed} u/s relative speed or less.`;
@@ -398,7 +432,7 @@ function readouts(reportReady) {
   hud.quota.hidden = Boolean(state.practice);
   if (!state.practice) hud.quota.textContent = count >= state.quota ? 'Quota met · dock to clear' : 'Return ' + state.quota + ' to clear';
   seats.forEach((icon,i) => icon.classList.toggle('on',i<count));
-  hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Tutorial' : 'In flight';
+  hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Tutorial' : surveyTime < INTRO_SECONDS ? 'Survey' : 'In flight';
   showApproach(count);
   const notice = flightNotice();
   if (state.practice && (!state.ended || reportReady)) {
@@ -444,6 +478,14 @@ function frame(time) {
   if (!state) return;
   if (previousTime !== null && !state.paused && !state.ended) {
     const delta = (time - previousTime) / 1000;
+    if (surveyTime < INTRO_SECONDS) {
+      surveyTime = Math.min(INTRO_SECONDS, surveyTime + delta);
+      if (surveyTime === INTRO_SECONDS) finishSurvey();
+      previousTime = time;
+      paint(0);
+      readouts(false);
+      return;
+    }
     // A slow frame still spends real mission time. The untimed tutorial can cap catch-up.
     accumulator += Math.min(delta, state.practice ? CONFIG.maxFrameTime : state.oxygen + CONFIG.fixedStep);
     const secondsBefore = clockSeconds();

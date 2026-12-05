@@ -13,20 +13,40 @@ test('playtest opens every valid level; sequential mode requires all preceding c
   }
   assert.equal(isUnlocked(5, [4], false), false);
   assert.equal(isUnlocked(6, ids, true), false);
-  assert.deepEqual(completedLevels({1:1, 2:1, 3:2, 4:2, 5:3}), [1,3,4]);
+  assert.deepEqual(completedLevels({1:1, 2:1, 3:2, 4:4, 5:3}), [1,3,4]);
 });
 
-test('only returned survivors advance the stored best, including a partial rescue', t => {
-  let saved = '{"4":9,"1":-1,"foo":"oops"}';
+function mockProgressStorage(t, entries) {
+  const items = new Map(entries);
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable:true, value:{
-    getItem: () => saved,
-    setItem: (_, value) => { saved = value; },
+    getItem: key => items.get(key) ?? null,
+    setItem: (key, value) => items.set(key, value),
   }});
   t.after(() => {
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
     else delete globalThis.localStorage;
   });
+  return items;
+}
+
+const oldKey = '86-seconds-to-dock.campaign.v1';
+const newKey = '86-seconds-to-dock.campaign.v2';
+
+test('returning pilots retain Broken Orbit results in slot four and start Long Range fresh', t => {
+  const items = mockProgressStorage(t, [[oldKey, JSON.stringify({1:1, 2:2, 3:2, 4:3, 5:5})]]);
+  const best = loadBest();
+  assert.deepEqual(best, {1:1, 2:2, 3:2, 4:5});
+  assert.deepEqual(completedLevels(best), [1, 2, 3, 4]);
+  recordReturn(best, 5, 3);
+  assert.deepEqual(loadBest(), {1:1, 2:2, 3:2, 4:5, 5:3});
+  items.delete(newKey);
+  items.set(oldKey, JSON.stringify({4:3}));
+  assert.deepEqual(loadBest(), {});
+});
+
+test('only returned survivors advance the stored best, including a partial rescue', t => {
+  const items = mockProgressStorage(t, [[newKey, '{"4":9,"1":-1,"foo":"oops"}']]);
   const best = loadBest();
   assert.deepEqual(best, {});
   recordReturn(best, 5, 3);
@@ -35,7 +55,7 @@ test('only returned survivors advance the stored best, including a partial rescu
   recordReturn(best, 5, 1);
   assert.deepEqual(loadBest(), {5:4});
   assert.deepEqual(completedLevels(best), [5]);
-  saved = 'broken';
+  items.set(newKey, 'broken');
   assert.deepEqual(loadBest(), {});
 });
 

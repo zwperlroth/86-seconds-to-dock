@@ -47,8 +47,8 @@ test('quarter-turns preserve positions, velocities and headings, clear of walls 
           assert.ok(Math.abs(entity.vy - (before.vx*s + before.vy*c)) < 1e-8);
         }
         const edge = CONFIG.boundaryInset + radius;
-        assert.ok(entity.x >= edge && entity.x <= CONFIG.width - edge);
-        assert.ok(entity.y >= edge && entity.y <= CONFIG.height - edge);
+        assert.ok(entity.x >= edge && entity.x <= rotated.worldWidth - edge);
+        assert.ok(entity.y >= edge && entity.y <= rotated.worldHeight - edge);
         for (const [other, otherRadius] of bodies.slice(i + 1)) {
           assert.ok(Math.hypot(entity.x-other.x, entity.y-other.y) > radius + otherRadius);
         }
@@ -135,5 +135,17 @@ test('every mission starts with at least 250 units of open space between the sui
         }
       }
     }
+  }
+});
+
+test('Long Range spans the expanded sector, with the station central and the vessel on a flank', () => {
+  for (let turn = 0; turn < 4; turn++) {
+    const mission = createMission({ level: 5, layout: 0, turn });
+    assert.equal(mission.worldWidth, 2400);
+    assert.equal(mission.worldHeight, 1440);
+    assert.equal(mission.station.x, mission.worldWidth / 2);
+    assert.equal(mission.station.y, mission.worldHeight / 2);
+    assert.ok(Math.hypot(mission.x - mission.station.x, mission.y - mission.station.y) > 600);
+    assert.ok(mission.astronauts.some(suit => Math.hypot(suit.x - mission.x, suit.y - mission.y) > 1000));
   }
 });

@@ -1,5 +1,5 @@
-import { CONFIG, createState } from './physics.js?v=14';
-import { LEVELS } from './campaign.js?v=14';
+import { CONFIG, createState } from './physics.js?v=15';
+import { LEVELS } from './campaign.js?v=15';
 
 // Spawn coordinates are offsets from the station. Keep each offset within the
 // short side of the arena so the same geometry also fits after a quarter-turn.
@@ -45,13 +45,6 @@ const crossing = {
     body(-165, -20, 3.5, -1.1, 6), body(2, 150, 3.5, -1.1, 8),
     body(42, 178, 3.5, -1.1, 11), body(82, 206, 3.5, -1.1, 7)],
 };
-const fork = {
-  name: 'The Fork',
-  ship: body(-226, -24, 0, 0), heading: Math.PI / 2, portAngle: -2.62,
-  astronauts: [body(-188, 170, -.8, .4), body(221, 19, .65, .55), body(-93, -207, .8, .65)],
-  debris: [body(-122, 75, -.5, 2.2, 7), body(-163, 84, .4, 2.2, 10),
-    body(121, -119, 1.6, .3, 8), body(150, -135, 1.6, .3, 6)],
-};
 const brokenOrbit = {
   name: 'Broken Orbit',
   ship: body(-251, 0, 0, 0), heading: -Math.PI / 2, portAngle: 1.38,
@@ -63,10 +56,22 @@ const brokenOrbit = {
     body(-11, 143, -.55, -.4, 10), body(-52, 134, -.55, -.4, 6)],
 };
 
+// A survey arc crosses the north side of the station, then curls back to the port.
+const longRange = {
+  name: 'Long Range', width: 2400, height: 1440,
+  ship: body(-625, -25, 0, 0), heading: -.92, portAngle: -.69,
+  astronauts: [body(-495, -210, .9, -.35), body(-180, -355, .45, .9),
+    body(165, -295, -.7, .35), body(505, -83, -1.15, -.7), body(218, 172, -.45, -.85)],
+  debris: [body(-415, -325, .9, 1.25, 9), body(-390, -350, .8, 1.3, 7),
+    body(-138, -192, .4, -1.6, 8), body(-121, -175, .4, -1.6, 6),
+    body(340, -360, -.9, 1.2, 11), body(374, -370, -.9, 1.15, 6),
+    body(431, 160, -1.55, .4, 8), body(35, 235, .5, -.3, 7)],
+};
+
 function plansFor(level) {
   if (level === 3) return [crossing];
-  if (level === 4) return [fork];
-  if (level === 5) return [brokenOrbit];
+  if (level === 4) return [brokenOrbit];
+  if (level === 5) return [longRange];
   return level === 1 ? [firstSignal] : layouts;
 }
 
@@ -87,7 +92,7 @@ function rotate(x, y, turn) {
 export function createMission({ layout, turn, level = 2 }) {
   const plan = plansFor(level)[layout];
   const tuning = LEVELS[level - 1];
-  const state = createState();
+  const state = createState(plan.width, plan.height);
   const angle = turn * Math.PI / 2;
   function spawn(template) {
     const [dx, dy] = rotate(template.x, template.y, turn);

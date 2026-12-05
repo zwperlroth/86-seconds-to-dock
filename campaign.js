@@ -7,10 +7,10 @@ export const LEVELS = [
     brief: 'Choose your first pickup. Both astronauts must make it home.' },
   { id: 3, name: 'The Crossing', crew: 2, quota: 2, thrust: 55, burnSeconds: 10.5, spin: 1.1,
     brief: 'Time your crossing through the broken panels. Use short burns with the stronger engine.' },
-  { id: 4, name: 'The Fork', crew: 3, quota: 2, thrust: 75, burnSeconds: 8.5, spin: 1.2,
-    brief: 'Three signals mark three arms of a fork. Choose a pair or chase the outbound suit for all three.' },
-  { id: 5, name: 'Broken Orbit', crew: 5, quota: 4, thrust: 100, burnSeconds: 6.5, spin: 1.3,
+  { id: 4, name: 'Broken Orbit', crew: 5, quota: 4, thrust: 100, burnSeconds: 6.5, spin: 1.3,
     brief: 'Sweep the broken arc. Once four are aboard, weigh the fifth pickup against your return burn.' },
+  { id: 5, name: 'Long Range', crew: 5, quota: 4, thrust: 100, burnSeconds: 6.5, spin: 1.3,
+    brief: 'Survey the sector, then fly from the edge. Use the navigation chart to find the suits and your way back.' },
 ];
 
 export function isUnlocked(level, completed, playtest = PLAYTEST) {
@@ -18,7 +18,8 @@ export function isUnlocked(level, completed, playtest = PLAYTEST) {
     (playtest || LEVELS.slice(0, level - 1).every(entry => completed.includes(entry.id)));
 }
 
-const progressKey = '86-seconds-to-dock.campaign.v1';
+const progressKey = '86-seconds-to-dock.campaign.v2';
+const previousKey = '86-seconds-to-dock.campaign.v1';
 // A best is crew actually delivered to the station. Completion follows from that record.
 export function completedLevels(best) {
   return LEVELS.filter(level => best[level.id] >= level.quota).map(level => level.id);
@@ -26,7 +27,13 @@ export function completedLevels(best) {
 export function loadBest() {
   const best = {};
   try {
-    const saved = JSON.parse(globalThis.localStorage.getItem(progressKey));
+    const current = globalThis.localStorage.getItem(progressKey);
+    let saved = JSON.parse(current);
+    if (current === null) {
+      const old = JSON.parse(globalThis.localStorage.getItem(previousKey));
+      // Broken Orbit was the fifth flight. Long Range starts with an empty record.
+      saved = { 1: old?.[1], 2: old?.[2], 3: old?.[3], 4: old?.[5] };
+    }
     for (const { id, crew } of LEVELS) {
       const count = saved?.[id];
       if (Number.isInteger(count) && count > 0 && count <= crew) best[id] = count;
