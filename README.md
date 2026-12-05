@@ -14,7 +14,7 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | P | Pause or resume |
 | R | Retry the same layout and orientation, or repeat the tutorial |
 
-**Launch Mission** opens the Mission Roster. Selecting a level starts the flight. Long Range opens with a sector survey before its clock starts. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
+**Launch Mission** opens the Mission Roster. Selecting a level starts the flight. Each timed mission opens with a sector survey before its clock starts. Press Enter to skip it. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
 
 | Level | Crew to return | Thrust (u/s²) | Full burn time | Station speed |
 | --- | --- | --- | --- | --- |
@@ -24,13 +24,13 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | Broken Orbit | 4 of 5 | 100 | 6.5 s | +30% |
 | Long Range | 4 of 5 | 100 | 6.5 s | +30% |
 
-Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. Broken Orbit places five suits along an arc around the station. Long Range opens on a larger sector, zooms toward the station, then pans to the rescue vessel. The view follows your ship while the navigation chart shows the route home. Nearby stars move faster than the distant field. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
+Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. Broken Orbit places five suits along an arc around the station. In every mission the survey zooms toward the station, then pans to the rescue vessel. The camera follows your ship while the navigation chart shows the route home. In Long Range the station has lost its stabilizers and drifts across the larger sector. Its projected course passes near the fifth survivor. You can dock with four or intercept the fifth first. Nearby stars move faster than the distant field. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
 
 Choose **TUTORIAL** for one astronaut, unlimited fuel and oxygen, a rotating port, and a clear flight area. The prompts respond to what your ship does. Build a little speed, release thrust to coast, turn against your velocity and thrust to brake, then match drift, latch, and dock. Use **Skip Tutorial** to launch a timed mission or **Repeat Tutorial** to start the lesson again.
 
 The astronauts spawn with at least 250 units of clear space between their suits. The tether reaches 86.25 units (three ship lengths) beyond the nose. Match the astronaut’s velocity to latch at up to 18 units/s of relative speed. A missed shot retracts automatically.
 
-The ship’s travel arrow points to its predicted position three seconds ahead. Dotted tracks show where the astronauts will drift in the same time. The amber marker at the striped port shows its predicted position after three seconds of station rotation. The velocity heading is measured clockwise from right. The speed line reaches its center notch at 18 u/s and gains less length per unit at higher speeds. For a latch or docking, the 18 u/s limit applies relative to the suit or port.
+The ship’s travel arrow points to its predicted position three seconds ahead. Dotted tracks show where the astronauts will drift in the same time. The amber marker at the striped port shows its predicted position after three seconds of station rotation and, in Long Range, station drift. The velocity heading is measured clockwise from right. The speed line reaches its center notch at 18 u/s and gains less length per unit at higher speeds. For a latch or docking, the 18 u/s limit applies relative to the suit or port.
 
 ## Return to the station
 

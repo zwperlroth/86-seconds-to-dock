@@ -1,5 +1,5 @@
 // Camera and charts use logical screen pixels; only the flight physics uses world units.
-import { CONFIG } from './physics.js?v=15';
+import { CONFIG } from './physics.js?v=16';
 
 const W = CONFIG.width, H = CONFIG.height;
 const TRACK_ZOOM = 1.5;
@@ -16,9 +16,12 @@ export function flightCamera(state, seconds = INTRO_SECONDS) {
   const overview = Math.min((W - 50) / state.worldWidth, (H - 50) / state.worldHeight);
   const zoomPhase = ease((seconds - OVERVIEW_HOLD) / (ZOOM_END - OVERVIEW_HOLD));
   const pan = ease((seconds - PAN_START) / (INTRO_SECONDS - PAN_START));
+  const midX = state.worldWidth / 2, midY = state.worldHeight / 2;
+  const aimX = midX + (state.station.x - midX) * zoomPhase;
+  const aimY = midY + (state.station.y - midY) * zoomPhase;
   return {
-    x: state.station.x + (state.x - state.station.x) * pan,
-    y: state.station.y + (state.y - state.station.y) * pan,
+    x: aimX + (state.x - aimX) * pan,
+    y: aimY + (state.y - aimY) * pan,
     zoom: overview * (TRACK_ZOOM / overview) ** zoomPhase,
   };
 }
@@ -41,11 +44,11 @@ const layers = [
 ];
 
 // Tiles extend beyond the viewport, so nearby stars leave naturally at either edge.
-function drawStars(ctx, camera, station) {
+function drawStars(ctx, camera, state) {
   for (const layer of layers) {
     const scale = camera.zoom ** layer.depth;
-    const dx = (camera.x - station.x) * camera.zoom * layer.depth;
-    const dy = (camera.y - station.y) * camera.zoom * layer.depth;
+    const dx = (camera.x - state.worldWidth / 2) * camera.zoom * layer.depth;
+    const dy = (camera.y - state.worldHeight / 2) * camera.zoom * layer.depth;
     const x0 = W / 2 - dx, y0 = H / 2 - dy;
     const tw = tileWidth * scale, th = tileHeight * scale;
     ctx.fillStyle = layer.color;
@@ -72,7 +75,7 @@ export function drawDeepSpace(ctx, state, camera) {
   const wash = ctx.createRadialGradient(W * .44, H * .47, 8, W / 2, H / 2, W * .69);
   wash.addColorStop(0, '#1c2123'); wash.addColorStop(.6, '#13171a'); wash.addColorStop(1, '#0e1012');
   ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
-  drawStars(ctx, camera, state.station);
+  drawStars(ctx, camera, state);
 
   const inset = CONFIG.boundaryInset, z = camera.zoom;
   const left = W / 2 + (inset - camera.x) * z, top = H / 2 + (inset - camera.y) * z;
@@ -95,11 +98,32 @@ export function drawDeepSpace(ctx, state, camera) {
   ctx.restore();
 }
 
-// Keep survey annotations legible at map scale. They fade as the station fills the frame.
-export function drawSurveyLabels(ctx, state, camera) {
-  if (camera.zoom >= .95) return;
+// A dashed teal line connects the station center to its position at oxygen depletion.
+// Coordinates are in chart pixels, keeping the arrowhead readable at all three scales.
+export function drawStationCourse(ctx, station, x, y, scale, seconds) {
+  const dx = station.vx * seconds * scale, dy = station.vy * seconds * scale;
+  const length = Math.hypot(dx, dy);
+  if (!(length > 2)) return;
+  const ex = x + dx, ey = y + dy, ux = dx / length, uy = dy / length;
+  const head = Math.min(5, length / 2);
   ctx.save();
-  ctx.globalAlpha = Math.min(1, (.95 - camera.zoom) / .3);
+  ctx.strokeStyle = '#8dd2c3'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.setLineDash([]); ctx.beginPath();
+  ctx.moveTo(ex - head * ux - head * .6 * uy, ey - head * uy + head * .6 * ux);
+  ctx.lineTo(ex, ey);
+  ctx.lineTo(ex - head * ux + head * .6 * uy, ey - head * uy - head * .6 * ux);
+  ctx.stroke(); ctx.restore();
+}
+
+// Keep survey annotations legible at map scale. They fade as the station fills the frame.
+export function drawSurveyLabels(ctx, state, camera, prelaunchSeconds = 0) {
+  const overview = Math.min((W - 50) / state.worldWidth, (H - 50) / state.worldHeight);
+  const zoomProgress = (camera.zoom - overview) / (TRACK_ZOOM - overview);
+  const opacity = 1 - ease((zoomProgress - .18) / .62);
+  if (!opacity) return;
+  ctx.save();
+  ctx.globalAlpha = opacity;
   ctx.font = 'bold 10px "Courier New", monospace';
   function identify(body, name, color, lift) {
     const x = W / 2 + (body.x - camera.x) * camera.zoom;
@@ -111,6 +135,14 @@ export function drawSurveyLabels(ctx, state, camera) {
     ctx.fillStyle = '#131719'; ctx.fillRect(left, y - 14, width, 13);
     ctx.fillStyle = color; ctx.fillText(name, left + 3, y - 4);
   }
+  const station = state.station;
+  if (station.vx || station.vy) {
+    const seconds = state.oxygen + prelaunchSeconds;
+    drawStationCourse(ctx, station, W / 2 + (station.x - camera.x) * camera.zoom,
+      H / 2 + (station.y - camera.y) * camera.zoom, camera.zoom, seconds);
+    identify({x: station.x + station.vx * seconds, y: station.y + station.vy * seconds},
+      'STATION AT 0:00', '#8dd2c3', 3);
+  }
   identify(state.station, 'STATION', '#f2dfb9', CONFIG.stationRadius * camera.zoom);
   identify(state, 'YOUR VESSEL', '#f2dfb9', 5);
   state.astronauts.forEach((suit, i) => identify(suit, 'EVA ' + (i + 1), '#ffab6c', 3));
@@ -119,13 +151,16 @@ export function drawSurveyLabels(ctx, state, camera) {
 
 // North-up chart. Its viewport rectangle makes the current zoom and visible sector explicit.
 export function drawNavigation(ctx, state, camera) {
-  const left = W - 187, top = H - 139, w = 168;
-  const scale = w / state.worldWidth, h = state.worldHeight * scale;
+  const drifting = Boolean(state.station.vx || state.station.vy);
+  const w = 176, scale = Math.min(w / state.worldWidth, 108 / state.worldHeight);
+  const h = state.worldHeight * scale, left = W - w - 16;
+  const legendHeight = drifting ? 33 : 19;
+  const top = H - h - legendHeight - 11;
   const x = worldX => left + worldX * scale, y = worldY => top + worldY * scale;
   ctx.save();
   ctx.fillStyle = '#121713ed'; ctx.strokeStyle = '#928775'; ctx.lineWidth = 1;
-  ctx.fillRect(left - 5, top - 18, w + 10, h + 38);
-  ctx.strokeRect(left - 5, top - 18, w + 10, h + 38);
+  ctx.fillRect(left - 5, top - 18, w + 10, h + legendHeight + 18);
+  ctx.strokeRect(left - 5, top - 18, w + 10, h + legendHeight + 18);
   ctx.font = 'bold 10px "Courier New", monospace'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#eddbb9'; ctx.fillText('SECTOR NAV', left + 1, top - 8);
   ctx.textAlign = 'right'; ctx.fillStyle = '#aaab95'; ctx.fillText('N ↑', left + w, top - 8);
@@ -141,6 +176,7 @@ export function drawNavigation(ctx, state, camera) {
 
   const station = state.station, angle = station.angle;
   const sx = x(station.x), sy = y(station.y), r = CONFIG.stationRadius * scale;
+  if (drifting) drawStationCourse(ctx, station, sx, sy, scale, state.oxygen);
   ctx.strokeStyle = '#dcceae'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(sx, sy, r, angle + .26, angle + Math.PI * 2 - .26); ctx.stroke();
   ctx.fillStyle = '#efb770'; ctx.fillRect(sx + Math.cos(angle) * r - 1, sy + Math.sin(angle) * r - 1, 2, 2);
@@ -157,5 +193,8 @@ export function drawNavigation(ctx, state, camera) {
   ctx.fillStyle = '#fff0ce'; ctx.fillText('▸ YOU', left + 2, top + h + 10);
   ctx.fillStyle = '#ff9f54'; ctx.fillText('● EVA', left + 62, top + h + 10);
   ctx.fillStyle = '#dcceae'; ctx.fillText('○ PORT', left + 119, top + h + 10);
+  if (drifting) {
+    ctx.fillStyle = '#8dd2c3'; ctx.fillText('⇢ STATION AT 0:00', left + 2, top + h + 24);
+  }
   ctx.restore();
 }

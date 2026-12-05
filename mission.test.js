@@ -206,3 +206,55 @@ test('dock speed uses the rotating port’s velocity on both sides of the cutoff
   assert.match(opposed.reason, /impact|station/i);
   assert.ok(!['Rescue', 'Full Rescue'].includes(opposed.result));
 });
+
+test('a drifting port forecast includes translation, rotation and instantaneous velocity', () => {
+  const state = createState(2400, 1440);
+  const station = state.station;
+  Object.assign(station, { vx: 3.5, vy: -2, angle: .31 });
+  const { x, y } = station;
+  const ahead = portPosition(state, 3);
+  const a = station.angle + 3 * station.angularVelocity;
+  near(ahead.x, x + 3 * station.vx + CONFIG.stationRadius * Math.cos(a));
+  near(ahead.y, y + 3 * station.vy + CONFIG.stationRadius * Math.sin(a));
+  near(ahead.vx, station.vx - CONFIG.stationRadius * station.angularVelocity * Math.sin(a));
+  near(ahead.vy, station.vy + CONFIG.stationRadius * station.angularVelocity * Math.cos(a));
+  state.paused = true;
+  fly(state, 2);
+  near(station.x, x); near(station.y, y); near(station.angle, .31);
+  state.paused = false;
+  fly(state, 3);
+  const actual = portPosition(state);
+  near(actual.x, ahead.x); near(actual.y, ahead.y);
+  near(actual.vx, ahead.vx); near(actual.vy, ahead.vy);
+});
+
+test('sharing station drift preserves successful docking, gentle bumps and fatal impacts', () => {
+  for (const [approach, expected] of [
+    [{ speed: 12 }, 'Docked at the station'],
+    [{ speed: 12, offset: 26 }, 'Station bump · Align nose with the striped port'],
+    [{ speed: 50, offset: 26 }, 'High-speed station impact'],
+  ]) {
+    const fixed = stationApproach(approach);
+    const drifting = structuredClone(fixed);
+    const vx = 37, vy = -20;
+    drifting.station.vx = vx; drifting.station.vy = vy;
+    drifting.vx += vx; drifting.vy += vy;
+    fly(fixed, 3); fly(drifting, 3);
+    assert.equal(fixed.reason || fixed.notice, expected);
+    assert.equal(drifting.reason || drifting.notice, expected);
+    near(drifting.elapsed, fixed.elapsed);
+    near(drifting.x - drifting.station.x, fixed.x - fixed.station.x);
+    near(drifting.y - drifting.station.y, fixed.y - fixed.station.y);
+    near(drifting.vx - vx, fixed.vx); near(drifting.vy - vy, fixed.vy);
+  }
+});
+
+test('the station can strike a stationary vessel between tick endpoints', () => {
+  const state = stationApproach();
+  state.x = 650; state.y = 360; state.vx = state.vy = 0;
+  const clearance = CONFIG.stationRadius + CONFIG.shipRadius + 1;
+  Object.assign(state.station, { x: state.x - clearance, y: state.y, vx: 2 * clearance, angularVelocity: 0 });
+  step(state, {}, 1);
+  assert.equal(state.reason, 'High-speed station impact');
+  near(state.wreck.x, 650); near(state.wreck.y, 360);
+});

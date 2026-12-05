@@ -82,12 +82,12 @@ const campaignFlights = [
     'right:120 thrust:31 coast:71 left:120 thrust:31 left:116 thrust:13 coast:1105',
   ] },
   { level: 5, layout: 0, legs: [
-    'right:4 thrust:47 coast:629 left:120 thrust:47 right:30 space coast:135',
-    'right:110 thrust:47 coast:797 left:120 thrust:47 right:46 space coast:143',
-    'right:91 thrust:47 coast:682 left:120 thrust:47 right:79 left:1 space coast:57',
-    'right:55 thrust:47 coast:866 left:120 thrust:47 right:93 left:1 space coast:100',
-    'right:104 thrust:47 coast:876 left:120 thrust:47 right:46 space coast:161',
-    'left:96 thrust:37 coast:30 left:120 thrust:37 right:92 thrust:16 left:1 coast:939',
+    'right:5 thrust:47 coast:552 left:120 thrust:47 right:54 space coast:100',
+    'right:84 thrust:47 coast:801 left:120 thrust:47 right:63 space coast:188',
+    'right:77 thrust:47 coast:747 left:120 thrust:47 right:61 space coast:228',
+    'right:67 thrust:47 coast:890 left:120 thrust:47 right:63 left:1 space coast:51',
+    'left:118 thrust:47 coast:921 left:120 thrust:47 right:91 space coast:41',
+    'left:41 thrust:22 coast:1 left:120 thrust:22 right:31 thrust:18 left:1 coast:950',
   ] },
   ...routes.map((legs, layout) => ({ level: 2, layout, legs })),
 ];
@@ -118,11 +118,11 @@ const quotaFlights = [
     'right:77 thrust:40 coast:552 left:120 thrust:40 left:49 thrust:28 coast:309 left:120 thrust:28 left:99 thrust:13 right:1 coast:1088',
   ] },
   { level: 5, legs: [
-    'right:6 thrust:52 coast:481 left:120 thrust:52 right:52 right:1 space coast:139',
-    'right:80 thrust:52 coast:670 left:120 thrust:52 right:82 right:1 space coast:55',
-    'right:62 thrust:52 coast:728 left:120 thrust:52 right:57 space coast:177',
-    'right:72 thrust:52 coast:719 left:120 thrust:52 right:87 left:1 space coast:125',
-    'left:119 thrust:42 coast:862 left:120 thrust:42 left:105 thrust:16 right:12 coast:985',
+    'right:3 thrust:48 coast:496 left:120 thrust:48 right:74 right:1 space coast:41',
+    'right:62 thrust:48 coast:827 left:120 thrust:48 right:75 space coast:88',
+    'right:68 thrust:48 coast:820 left:120 thrust:48 right:47 space coast:95',
+    'right:84 thrust:48 coast:784 left:120 thrust:48 right:91 left:1 space coast:81',
+    'right:90 thrust:37 coast:1099 left:120 thrust:37 left:45 thrust:13 right:3 coast:906',
   ] },
 ];
 for (const { level, legs } of quotaFlights) {
@@ -131,6 +131,10 @@ for (const { level, legs } of quotaFlights) {
       const state = createMission({ level, layout: 0, turn });
       replay(state, legs, state.quota);
       assert.equal(state.astronauts.filter(person => person.status === 'free').length, 1);
+      const retry = createMission({ level, layout: 0, turn });
+      replay(retry, legs, retry.quota);
+      assert.deepEqual(retry, state);
+      if (level === 5) assert.equal(state.astronauts[4].status, 'free');
     }
   });
 }

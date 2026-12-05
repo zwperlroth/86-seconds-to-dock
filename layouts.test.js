@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseMission, createMission } from './layouts.js';
-import { CONFIG, fireTether, step } from './physics.js';
+import { CONFIG, fireTether, portPosition, step } from './physics.js';
 
 test('independent selections reach all sixteen layouts and orientations', () => {
   const names = new Set();
@@ -147,5 +147,35 @@ test('Long Range spans the expanded sector, with the station central and the ves
     assert.equal(mission.station.y, mission.worldHeight / 2);
     assert.ok(Math.hypot(mission.x - mission.station.x, mission.y - mission.station.y) > 600);
     assert.ok(mission.astronauts.some(suit => Math.hypot(suit.x - mission.x, suit.y - mission.y) > 1000));
+  }
+});
+
+test('only Long Range drifts, bringing the port close to EVA 5 within the oxygen window', () => {
+  for (const { level, layout } of campaignMaps) {
+    const base = createMission({ level, layout, turn: 0 }).station;
+    for (let turn = 0; turn < 4; turn++) {
+      const state = createMission({ level, layout, turn });
+      const station = state.station;
+      if (level < 5) {
+        assert.equal(Math.hypot(station.vx, station.vy), 0);
+        continue;
+      }
+      const angle = turn * Math.PI / 2;
+      assert.ok(Math.abs(station.vx - (base.vx * Math.cos(angle) - base.vy * Math.sin(angle))) < 1e-8);
+      assert.ok(Math.abs(station.vy - (base.vx * Math.sin(angle) + base.vy * Math.cos(angle))) < 1e-8);
+
+      // A straight drift stays inside the convex arena if both endpoints clear its walls.
+      const margin = CONFIG.stationRadius + CONFIG.boundaryInset;
+      for (const t of [0, CONFIG.oxygenCapacity]) {
+        const x = station.x + t * station.vx, y = station.y + t * station.vy;
+        assert.ok(x > margin && x < state.worldWidth - margin);
+        assert.ok(y > margin && y < state.worldHeight - margin);
+      }
+      const latePickup = 65;
+      const suit = state.astronauts[4];
+      const aim = portPosition(state, latePickup);
+      assert.ok(Math.hypot(suit.x + latePickup * suit.vx - aim.x,
+        suit.y + latePickup * suit.vy - aim.y) < CONFIG.tetherRange);
+    }
   }
 });

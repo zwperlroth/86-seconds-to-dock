@@ -1,5 +1,5 @@
-import { CONFIG, createState } from './physics.js?v=15';
-import { LEVELS } from './campaign.js?v=15';
+import { CONFIG, createState } from './physics.js?v=16';
+import { LEVELS } from './campaign.js?v=16';
 
 // Spawn coordinates are offsets from the station. Keep each offset within the
 // short side of the arena so the same geometry also fits after a quarter-turn.
@@ -59,13 +59,14 @@ const brokenOrbit = {
 // A survey arc crosses the north side of the station, then curls back to the port.
 const longRange = {
   name: 'Long Range', width: 2400, height: 1440,
-  ship: body(-625, -25, 0, 0), heading: -.92, portAngle: -.69,
+  ship: body(-625, -25, 0, 0), heading: -.92, portAngle: -.05,
+  stationDrift: [3.5, 1.3],
   astronauts: [body(-495, -210, .9, -.35), body(-180, -355, .45, .9),
-    body(165, -295, -.7, .35), body(505, -83, -1.15, -.7), body(218, 172, -.45, -.85)],
+    body(165, -295, -.7, .35), body(505, -83, -1.15, -.7), body(296, 245, -.35, -.05)],
   debris: [body(-415, -325, .9, 1.25, 9), body(-390, -350, .8, 1.3, 7),
     body(-138, -192, .4, -1.6, 8), body(-121, -175, .4, -1.6, 6),
     body(340, -360, -.9, 1.2, 11), body(374, -370, -.9, 1.15, 6),
-    body(431, 160, -1.55, .4, 8), body(35, 235, .5, -.3, 7)],
+    body(500, 300, -1.55, .4, 8), body(35, 235, .5, -.3, 7)],
 };
 
 function plansFor(level) {
@@ -104,6 +105,7 @@ export function createMission({ layout, turn, level = 2 }) {
   state.quota = tuning.quota;
   state.thrust = tuning.thrust;
   state.fuelBurnRate = CONFIG.fuelCapacity / tuning.burnSeconds;
+  if (plan.stationDrift) [state.station.vx, state.station.vy] = rotate(...plan.stationDrift, turn);
   state.station.angularVelocity = CONFIG.stationTurnRate * tuning.spin;
   state.heading = plan.heading + angle;
   state.station.angle = plan.portAngle + angle;

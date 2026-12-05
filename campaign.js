@@ -10,7 +10,7 @@ export const LEVELS = [
   { id: 4, name: 'Broken Orbit', crew: 5, quota: 4, thrust: 100, burnSeconds: 6.5, spin: 1.3,
     brief: 'Sweep the broken arc. Once four are aboard, weigh the fifth pickup against your return burn.' },
   { id: 5, name: 'Long Range', crew: 5, quota: 4, thrust: 100, burnSeconds: 6.5, spin: 1.3,
-    brief: 'Survey the sector, then fly from the edge. Use the navigation chart to find the suits and your way back.' },
+    brief: 'Station stabilizers offline. Return four survivors, or intercept the fifth along the station’s drift path.' },
 ];
 
 export function isUnlocked(level, completed, playtest = PLAYTEST) {

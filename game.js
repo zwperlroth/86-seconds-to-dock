@@ -1,17 +1,17 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=15';
-import { chooseMission, createMission } from './layouts.js?v=15';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=15';
+} from './physics.js?v=16';
+import { chooseMission, createMission } from './layouts.js?v=16';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=16';
 import { createFlightAudio } from './audio.js?v=15';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 
-import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=15';
-import { renderRoster } from './roster.js?v=15';
+import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=16';
+import { renderRoster } from './roster.js?v=16';
 
-import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=15';
+import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=16';
 
 const best = loadBest();
 const canvas = document.querySelector('#flight');
@@ -57,7 +57,7 @@ function begin(next) {
   state = next;
   endedAt = null;
   const practice = Boolean(state.practice);
-  surveyTime = next.level === 5 ? 0 : INTRO_SECONDS;
+  surveyTime = practice ? INTRO_SECONDS : 0;
   if (surveyTime < INTRO_SECONDS) {
     sound.stop();
     sound.enable();
@@ -293,14 +293,19 @@ function tutorialCallout(body, text, direction, radius, color) {
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
-function drawStation() {
-  const station = state.station;
+function drawStation(scene) {
+  const station = scene.station;
   ctx.save(); ctx.translate(station.x, station.y); ctx.rotate(station.angle);
   ctx.drawImage(stationArt,-160,-160,320,320);
   ctx.restore();
-  const port = portPosition(state), future = portPosition(state, CONFIG.predictionSeconds);
+  const port = portPosition(scene), future = portPosition(scene, CONFIG.predictionSeconds);
   ctx.strokeStyle = '#ffb164'; ctx.lineWidth = 1; ctx.setLineDash([1,2]);
-  ctx.beginPath(); ctx.arc(station.x, station.y, Math.hypot(port.x-station.x, port.y-station.y),port.angle,future.angle); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(port.x, port.y);
+  for (let segment = 1; segment <= 6; segment++) {
+    const ahead = portPosition(scene, CONFIG.predictionSeconds * segment / 6);
+    ctx.lineTo(ahead.x, ahead.y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
   marker(future.x, future.y, 4, '#ffb164');
   const count = crewCount(state);
   const y = port.y + 49;
@@ -322,21 +327,31 @@ function drawDebris(fragment, index) {
   drawFragment(ctx, fragment.radius, index);
   ctx.restore();
 }
+// During the flyover the drifting station approaches its authored launch pose.
+// Skipping and retrying therefore start the same flight as watching the entire survey.
+function surveyScene() {
+  const station = state.station;
+  if (surveyTime >= INTRO_SECONDS || (!station.vx && !station.vy)) return state;
+  const t = surveyTime - INTRO_SECONDS;
+  return { ...state, station: { ...station, x: station.x + t * station.vx,
+    y: station.y + t * station.vy, angle: station.angle + t * station.angularVelocity } };
+}
 function paint(aftermathSeconds) {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
   const height = Math.round(width * CONFIG.height / CONFIG.width);
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   ctx.setTransform(width / CONFIG.width,0,0,height / CONFIG.height,0,0);
-  const camera = state.level === 5 ? flightCamera(state, surveyTime) : null;
+  const scene = surveyScene();
+  const camera = state.practice ? null : flightCamera(scene, surveyTime);
   ctx.save();
   if (camera) {
-    drawDeepSpace(ctx, state, camera);
+    drawDeepSpace(ctx, scene, camera);
     ctx.translate(CONFIG.width / 2, CONFIG.height / 2);
     ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x, -camera.y);
   } else ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
-  drawStation();
+  drawStation(scene);
   state.debris.forEach(drawDebris);
   if (!state.wreck) predict(state, '#decfae');
   if (!state.wreck && state.tether.phase !== 'idle') {
@@ -350,7 +365,7 @@ function paint(aftermathSeconds) {
     if (person.status === 'boarded') return;
     if (person.status === 'free') predict(person, '#d59e61');
     ctx.save(); ctx.translate(person.x,person.y); drawSuit(ctx, person.status === 'dead', state.elapsed, index); ctx.restore();
-    if (person.status === 'free' && !orienting) label(`EVA ${index+1}`,person.x + CONFIG.astronautRadius + 2, person.y - CONFIG.astronautRadius / 2,'#efb174');
+    if (person.status === 'free' && !orienting && surveyTime >= INTRO_SECONDS) label(`EVA ${index+1}`,person.x + CONFIG.astronautRadius + 2, person.y - CONFIG.astronautRadius / 2,'#efb174');
   });
   if (state.wreck) {
     drawShipImpact(ctx, state.wreck, aftermathSeconds);
@@ -371,12 +386,12 @@ function paint(aftermathSeconds) {
   if (orienting) {
     tutorialCallout(state, 'YOUR SHIP', -1, CONFIG.noseOffset, '#f2dfb9');
     tutorialCallout(state.astronauts[0], 'ASTRONAUT', 1, CONFIG.astronautRadius, '#ffad67');
-  } else if (!state.wreck && Math.hypot(state.vx,state.vy) < 0.1) {
+  } else if (!state.wreck && surveyTime >= INTRO_SECONDS && Math.hypot(state.vx,state.vy) < 0.1) {
     label('YOU',state.x-10,state.y+25);
   }
   ctx.restore();
   if (camera) {
-    if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, state, camera);
+    if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, scene, camera, INTRO_SECONDS - surveyTime);
     else drawNavigation(ctx, state, camera);
   }
 }
@@ -397,7 +412,9 @@ function showApproach(count) {
 }
 
 function flightNotice() {
-  if (surveyTime < INTRO_SECONDS) return 'Sector survey · Locate the station and your vessel. Enter skips to launch.';
+  if (surveyTime < INTRO_SECONDS) return state.level === 5
+    ? 'Stabilizers offline · Follow the station’s drift on the chart. Enter skips to launch.'
+    : 'Sector survey · Locate the station and your vessel. Enter skips to launch.';
   if (state.ended) return state.reason;
   if (state.notice === 'Too fast to latch') {
     return `Too fast to latch · Match the suit’s speed and direction. Fire again at ${CONFIG.latchSpeed} u/s relative speed or less.`;

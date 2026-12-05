@@ -1,6 +1,8 @@
-import { LEVELS, isUnlocked } from './campaign.js?v=15';
-import { createMission } from './layouts.js?v=15';
-import { CONFIG } from './physics.js?v=15';
+import { LEVELS, isUnlocked } from './campaign.js?v=16';
+import { createMission } from './layouts.js?v=16';
+import { CONFIG } from './physics.js?v=16';
+
+import { drawStationCourse } from './camera.js?v=16';
 
 function drawChart(canvas, level) {
   const state = createMission({ level, layout: 0, turn: 0 });
@@ -23,6 +25,12 @@ function drawChart(canvas, level) {
   ctx.strokeRect(boundaryInset, boundaryInset, width - 2 * boundaryInset, height - 2 * boundaryInset);
 
   const { x, y, angle } = state.station;
+  if (state.station.vx || state.station.vy) {
+    const scale = canvas.width / width;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawStationCourse(ctx, state.station, x * scale, y * scale, scale, state.oxygen);
+    ctx.restore();
+  }
   ctx.strokeStyle = '#cabf9f';
   ctx.lineWidth = 14;
   ctx.beginPath();

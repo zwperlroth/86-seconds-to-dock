@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flightCamera, drawDeepSpace, INTRO_SECONDS } from './camera.js';
+import { flightCamera, drawDeepSpace, drawStationCourse, drawSurveyLabels, INTRO_SECONDS } from './camera.js';
 import { CONFIG } from './physics.js';
 
 const state = {
@@ -34,7 +34,7 @@ test('tracked vessel stays centered through coasting, turns, and approaches to e
   }
 });
 
-function sampleSky(camera) {
+function sampleSky(camera, flight = state) {
   const stars = {}, border = [];
   const ctx = {
     save() {}, restore() {}, createRadialGradient: () => ({addColorStop() {}}),
@@ -44,7 +44,7 @@ function sampleSky(camera) {
     },
     strokeRect(x, y, w, h) { border.push([x, y, w, h]); },
   };
-  drawDeepSpace(ctx, state, camera);
+  drawDeepSpace(ctx, flight, camera);
   return { stars, border };
 }
 
@@ -64,4 +64,41 @@ test('the same stars persist while near, middle, and far layers move at distinct
   const edgeTravel = before.border[0][0] - after.border[0][0];
   assert.equal(edgeTravel, 12 * camera.zoom);
   assert.ok(edgeTravel > drifts[2], 'boundary moves with the world geometry');
+});
+
+test('preview centers the sector first, then follows a drifting station into the close-up', () => {
+  const flight = {...state, station: {x: 1170, y: 700, vx: 3, vy: 1}};
+  assert.deepEqual(flightCamera(flight, 0), flightCamera(state, 0));
+  const closeUp = flightCamera(flight, 2.8);
+  assert.equal(closeUp.x, flight.station.x);
+  assert.equal(closeUp.y, flight.station.y);
+  assert.deepEqual(sampleSky(closeUp, state), sampleSky(closeUp, flight),
+    'star positions and sector rim only respond to camera travel');
+});
+
+test('survey annotations start at full contrast in compact and wide sectors', () => {
+  for (const [worldWidth, worldHeight] of [[1000, 600], [2400, 1440]]) {
+    const flight = {...state, worldWidth, worldHeight, astronauts: [{x: 650,y: 210}],
+      station: {x: worldWidth / 2, y: worldHeight / 2, vx: 0, vy: 0}};
+    const labels = [];
+    const ctx = {save() {}, restore() {}, measureText: text => ({width:text.length * 6}),
+      beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillRect() {},
+      fillText(text) {labels.push([text, this.globalAlpha]);}};
+    drawSurveyLabels(ctx, flight, flightCamera(flight, 0));
+    assert.deepEqual(labels, [['STATION', 1], ['YOUR VESSEL', 1], ['EVA 1', 1]]);
+  }
+});
+
+test('drift course projects actual remaining motion to a consistent chart position', () => {
+  const lines = [];
+  const ctx = {save() {},restore() {},setLineDash() {},beginPath() {},moveTo() {},stroke() {},
+    lineTo(x,y) {lines.push([x,y]);}};
+  drawStationCourse(ctx, {vx: 4, vy: -2}, 100, 60, .5, 60);
+  assert.deepEqual(lines[0], [220,0]);
+  lines.length = 0;
+  drawStationCourse(ctx, {vx: 4, vy: -2}, 130, 45, .5, 45);
+  assert.deepEqual(lines[0], [220,0]);
+  lines.length = 0;
+  drawStationCourse(ctx, {vx: 0, vy: 0}, 100, 60, .5, 60);
+  assert.deepEqual(lines, []);
 });

@@ -19,7 +19,7 @@ export function createState(worldWidth = CONFIG.width, worldHeight = CONFIG.heig
     thrust: CONFIG.thrust, fuelBurnRate: CONFIG.fuelBurnRate,
     fuel: CONFIG.fuelCapacity, oxygen: CONFIG.oxygenCapacity,
     elapsed: 0, paused: false, ended: false, notice: '', reason: '', result: '',
-    station: { x: worldWidth / 2, y: worldHeight / 2, angle: -0.18,
+    station: { x: worldWidth / 2, y: worldHeight / 2, vx: 0, vy: 0, angle: -0.18,
       angularVelocity: CONFIG.stationTurnRate },
     astronauts: [
       { x: 710, y: 300, vx: 2, vy: 0, status: 'free' },
@@ -47,8 +47,8 @@ export function portPosition(state, seconds = 0) {
   const angle = station.angle + seconds * station.angularVelocity;
   const dx = CONFIG.stationRadius * Math.cos(angle);
   const dy = CONFIG.stationRadius * Math.sin(angle);
-  return { x: station.x + dx, y: station.y + dy, angle,
-    vx: -dy * station.angularVelocity, vy: dx * station.angularVelocity };
+  return { x: station.x + seconds * station.vx + dx, y: station.y + seconds * station.vy + dy, angle,
+    vx: station.vx - dy * station.angularVelocity, vy: station.vy + dx * station.angularVelocity };
 }
 
 function endMission(state, reason, result = 'Mission unsuccessful') {
@@ -81,7 +81,11 @@ export function step(state, input, dt) {
   if (!state.practice) state.fuel = Math.max(0, state.fuel - state.fuelBurnRate * burnTime);
   Object.assign(state, acceleration(state, input));
   advanceRescue(state, oldShip, oldTip, dt);
-  state.station.angle += state.station.angularVelocity * dt;
+  const station = state.station;
+  const oldStation = { x: station.x, y: station.y, angle: station.angle };
+  station.x += station.vx * dt;
+  station.y += station.vy * dt;
+  station.angle += station.angularVelocity * dt;
   if (!state.practice) state.oxygen = Math.max(0, state.oxygen - dt);
   if (state.oxygen < 1e-9) {
     state.oxygen = 0;
@@ -106,7 +110,7 @@ export function step(state, input, dt) {
       return;
     }
   }
-  checkStation(state, oldShip, dt);
+  checkStation(state, oldShip, oldStation);
 }
 
 export function nose(ship) {
@@ -285,17 +289,17 @@ export function dockingApproach(state) {
     relativeSpeed: Math.hypot(vx, vy), inwardSpeed: -(vx * nx + vy * ny) };
 }
 
-function checkStation(state, oldShip, dt) {
+function checkStation(state, oldShip, oldStation) {
   const { station } = state;
   const contactRadius = CONFIG.stationRadius + CONFIG.shipRadius;
-  const hit = contactTime(oldShip, state, station, station, contactRadius);
+  const hit = contactTime(oldShip, state, oldStation, station, contactRadius);
   if (hit === Infinity) return;
 
   const { dx, dy, port, nx, ny, depth, clearsWalls, facingIn } = dockingApproach(state);
   const range = Math.hypot(dx, dy);
   // Rotational velocity at solid-ring contact differs from that at the port.
-  const surfaceVx = clearsWalls ? port.vx : -dy * station.angularVelocity;
-  const surfaceVy = clearsWalls ? port.vy : dx * station.angularVelocity;
+  const surfaceVx = clearsWalls ? port.vx : station.vx - dy * station.angularVelocity;
+  const surfaceVy = clearsWalls ? port.vy : station.vy + dx * station.angularVelocity;
   const relativeX = state.vx - surfaceVx;
   const relativeY = state.vy - surfaceVy;
   if (Math.hypot(relativeX, relativeY) > CONFIG.dockSpeed) {
@@ -304,9 +308,8 @@ function checkStation(state, oldShip, dt) {
   }
 
   if (clearsWalls && facingIn) {
-    const oldAngle = port.angle - dt * station.angularVelocity;
-    const oldDepth = (oldShip.x - station.x) * Math.cos(oldAngle) +
-      (oldShip.y - station.y) * Math.sin(oldAngle);
+    const oldDepth = (oldShip.x - oldStation.x) * Math.cos(oldStation.angle) +
+      (oldShip.y - oldStation.y) * Math.sin(oldStation.angle);
     const innerPlane = CONFIG.stationRadius - CONFIG.shipRadius;
     if (oldDepth >= innerPlane && depth <= innerPlane && relativeX * nx + relativeY * ny < 0) {
       const crew = crewCount(state);
