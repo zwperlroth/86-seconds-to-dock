@@ -215,3 +215,39 @@ test('the first manual click can unlock audio without starting the score', async
   assert.equal(sources.length, 1);
   assert.equal(sources[0].loop, false);
 });
+
+test('the five flight scores have distinct phrases, build toward timeout, and restart in the selected level', () => {
+  const { ctx, live } = clock();
+  const audio = createFlightAudio(() => ctx);
+  const openings = [];
+  const energy = pcm => pcm.reduce((total, sample) => total + sample * sample, 0) / pcm.length;
+  for (let level = 1; level <= 5; level++) {
+    let elapsed = 0;
+    audio.begin(true, () => elapsed, level);
+    const [song] = live();
+    assert.equal(song.loopStart, 80);
+    const pcm = song.buffer.getChannelData(0);
+    assert.ok(pcm.every(sample => Number.isFinite(sample) && Math.abs(sample) < .58));
+    const opening = pcm.slice(0, 16000 * 10);
+    assert.ok(energy(pcm.subarray(16000 * 75, 16000 * 85)) > 1.4 * energy(opening));
+    for (const other of openings) {
+      const difference = opening.reduce((sum, v, i) => sum + (v - other[i]) ** 2, 0) / opening.length;
+      assert.ok(difference > .001, 'each opening has audibly different material');
+    }
+    openings.push(opening);
+    elapsed = 53;
+    audio.setPaused(true); audio.setPaused(false);
+    assert.equal(live()[0].buffer, song.buffer);
+    assert.equal(live()[0].offset, elapsed);
+    audio.finish(true);
+    assert.equal(live()[0].buffer.duration, 4.5);
+    audio.begin(true, undefined, level);
+    assert.equal(live()[0].offset, 0);
+    assert.equal(live()[0].buffer, song.buffer);
+    assert.equal(live().length, 1);
+  }
+  audio.begin(false);
+  assert.equal(live()[0].buffer.duration, 10);
+  audio.begin(true);
+  assert.deepEqual(live()[0].buffer.getChannelData(0).subarray(0, openings[0].length), openings[0]);
+});

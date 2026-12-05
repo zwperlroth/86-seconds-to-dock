@@ -15,6 +15,7 @@ export const CONFIG = Object.freeze({
 export function createState() {
   return {
     x: 670, y: 300, vx: 0, vy: 0, ax: 0, ay: 0, heading: 0,
+    thrust: CONFIG.thrust, fuelBurnRate: CONFIG.fuelBurnRate,
     fuel: CONFIG.fuelCapacity, oxygen: CONFIG.oxygenCapacity,
     elapsed: 0, paused: false, ended: false, notice: '', reason: '', result: '',
     station: { x: CONFIG.width / 2, y: CONFIG.height / 2, angle: -0.18,
@@ -57,8 +58,8 @@ function endMission(state, reason, result = 'Mission unsuccessful') {
 }
 export function acceleration(state, input) {
   const active = input.up && state.fuel > 0 && !state.paused && !state.ended;
-  return { ax: active ? Math.cos(state.heading) * CONFIG.thrust : 0,
-    ay: active ? Math.sin(state.heading) * CONFIG.thrust : 0 };
+  return { ax: active ? Math.cos(state.heading) * state.thrust : 0,
+    ay: active ? Math.sin(state.heading) * state.thrust : 0 };
 }
 export function togglePause(state) {
   if (!state.ended) state.paused = !state.paused;
@@ -71,12 +72,12 @@ export function step(state, input, dt) {
   state.heading = (state.heading + ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * CONFIG.turnRate * dt) % (Math.PI * 2);
   const { ax, ay } = acceleration(state, input);
   // A partially depleted tank supplies thrust only for the available burn time.
-  const burnTime = input.up ? Math.min(dt, state.fuel / CONFIG.fuelBurnRate) : 0;
+  const burnTime = input.up ? Math.min(dt, state.fuel / state.fuelBurnRate) : 0;
   state.x += state.vx * dt + ax * burnTime * (dt - burnTime / 2);
   state.y += state.vy * dt + ay * burnTime * (dt - burnTime / 2);
   state.vx += ax * burnTime;
   state.vy += ay * burnTime;
-  if (!state.practice) state.fuel = Math.max(0, state.fuel - CONFIG.fuelBurnRate * burnTime);
+  if (!state.practice) state.fuel = Math.max(0, state.fuel - state.fuelBurnRate * burnTime);
   Object.assign(state, acceleration(state, input));
   advanceRescue(state, oldShip, oldTip, dt);
   state.station.angle += state.station.angularVelocity * dt;
@@ -87,7 +88,7 @@ export function step(state, input, dt) {
     return;
   }
   if (state.astronauts.every(person => person.status === 'dead')) {
-    endMission(state, state.astronauts.length === 1 ? 'Astronaut lost' : 'Both astronauts lost');
+    endMission(state, state.astronauts.length === 1 ? 'Astronaut lost' : state.astronauts.length === 2 ? 'Both astronauts lost' : 'All astronauts lost');
     return;
   }
   const edge = CONFIG.boundaryInset + CONFIG.shipRadius;
@@ -308,7 +309,8 @@ function checkStation(state, oldShip, dt) {
     const innerPlane = CONFIG.stationRadius - CONFIG.shipRadius;
     if (oldDepth >= innerPlane && depth <= innerPlane && relativeX * nx + relativeY * ny < 0) {
       const crew = crewCount(state);
-      const outcome = ['Mission unsuccessful', 'Rescue', 'Full Rescue'][crew];
+      state.returned = crew;
+      const outcome = !crew ? 'Mission unsuccessful' : crew === state.astronauts.length ? 'Full Rescue' : 'Rescue';
       endMission(state, crew ? 'Docked at the station' : 'Docked without crew', outcome);
     }
     return;

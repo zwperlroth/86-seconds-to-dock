@@ -1,4 +1,5 @@
-import { createState } from './physics.js?v=12';
+import { CONFIG, createState } from './physics.js?v=14';
+import { LEVELS } from './campaign.js?v=14';
 
 // Spawn coordinates are offsets from the station. Keep each offset within the
 // short side of the arena so the same geometry also fits after a quarter-turn.
@@ -34,8 +35,44 @@ const layouts = [
   },
 ];
 
-export function chooseMission(random = Math.random) {
-  return { layout: Math.floor(random() * layouts.length), turn: Math.floor(random() * 4) };
+const firstSignal = { ...layouts[0], name: 'Lone signal', astronauts: [layouts[0].astronauts[0]] };
+const crossing = {
+  name: 'The Crossing',
+  ship: body(-100, 241, 0, 0), heading: -Math.PI / 2, portAngle: -1.4,
+  astronauts: [body(-206, 139, 1.5, .6), body(171, -159, -.4, .9)],
+  // Two moving banks of panels. The break between them travels across the approach lane.
+  debris: [body(-237, -72, 3.5, -1.1, 7), body(-201, -46, 3.5, -1.1, 10),
+    body(-165, -20, 3.5, -1.1, 6), body(2, 150, 3.5, -1.1, 8),
+    body(42, 178, 3.5, -1.1, 11), body(82, 206, 3.5, -1.1, 7)],
+};
+const fork = {
+  name: 'The Fork',
+  ship: body(-226, -24, 0, 0), heading: Math.PI / 2, portAngle: -2.62,
+  astronauts: [body(-188, 170, -.8, .4), body(221, 19, .65, .55), body(-93, -207, .8, .65)],
+  debris: [body(-122, 75, -.5, 2.2, 7), body(-163, 84, .4, 2.2, 10),
+    body(121, -119, 1.6, .3, 8), body(150, -135, 1.6, .3, 6)],
+};
+const brokenOrbit = {
+  name: 'Broken Orbit',
+  ship: body(-251, 0, 0, 0), heading: -Math.PI / 2, portAngle: 1.38,
+  // A broad near-pentagon leaves room for an inner sweep from one suit to the next.
+  astronauts: [body(-199, -145, .65, -.4), body(76, -234, -.6, .8),
+    body(246, 0, -.85, .3), body(76, 234, .35, -.9), body(-199, 145, .9, .5)],
+  debris: [body(-82, -121, -.6, .45, 7), body(-48, -137, -.6, .45, 9),
+    body(125, -77, -.25, .55, 7), body(136, -39, -.25, .55, 8),
+    body(-11, 143, -.55, -.4, 10), body(-52, 134, -.55, -.4, 6)],
+};
+
+function plansFor(level) {
+  if (level === 3) return [crossing];
+  if (level === 4) return [fork];
+  if (level === 5) return [brokenOrbit];
+  return level === 1 ? [firstSignal] : layouts;
+}
+
+export function chooseMission(random = Math.random, level = 2) {
+  const layout = Math.floor(random() * plansFor(level).length);
+  return { level, layout, turn: Math.floor(random() * 4) };
 }
 
 function rotate(x, y, turn) {
@@ -47,8 +84,9 @@ function rotate(x, y, turn) {
   }
 }
 
-export function createMission({ layout, turn }) {
-  const plan = layouts[layout];
+export function createMission({ layout, turn, level = 2 }) {
+  const plan = plansFor(level)[layout];
+  const tuning = LEVELS[level - 1];
   const state = createState();
   const angle = turn * Math.PI / 2;
   function spawn(template) {
@@ -57,6 +95,11 @@ export function createMission({ layout, turn }) {
     return { ...template, x: state.station.x + dx, y: state.station.y + dy, vx, vy };
   }
   Object.assign(state, spawn(plan.ship));
+  state.level = level;
+  state.quota = tuning.quota;
+  state.thrust = tuning.thrust;
+  state.fuelBurnRate = CONFIG.fuelCapacity / tuning.burnSeconds;
+  state.station.angularVelocity = CONFIG.stationTurnRate * tuning.spin;
   state.heading = plan.heading + angle;
   state.station.angle = plan.portAngle + angle;
   state.astronauts = plan.astronauts.map(person => ({ ...spawn(person), status: 'free' }));

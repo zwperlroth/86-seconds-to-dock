@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=14">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -16,7 +16,7 @@
     <div class="cover-spread">
       <section class="cover-copy">
         <h1 id="manualTitle"><span class="numeral">86</span> <span>Seconds<br>to Dock</span></h1>
-        <p class="objective">Two astronauts adrift. One rotating port. Bring the crew home before your oxygen runs out.</p>
+        <p class="objective">Five rescue missions. One rotating port. Bring the crew home before your 86 seconds of oxygen run out.</p>
         <button type="button" id="openManual" aria-haspopup="dialog" aria-controls="fieldBook">Open Instruction Manual</button>
       </section>
       <canvas class="cover-seal" id="coverSeal" width="620" height="520" aria-hidden="true"></canvas>
@@ -54,11 +54,28 @@
           </figure>
           <p>Brake early. Keep the full hull between the stripes, the nose within 25° of straight inward, and your speed at or below 18 u/s relative to the port.</p>
           <h4>Watch your reserves</h4>
-          <p>Every mission has 86 seconds of oxygen. The clock flashes red in the final ten seconds. Your fuel tank gives you 12.5 seconds of thrust, so coast between burns. Avoid debris, hard impacts and the flight boundary. Dock with one astronaut for <b>Rescue</b> or both for <b>Full Rescue</b>.</p>
+          <p>Every mission has 86 seconds of oxygen. The clock flashes red in the final ten. The first two levels give you 12.5 seconds of thrust. Later engines accelerate harder, burn fuel faster, and approach a faster spinning port. Coast between burns and leave fuel to brake.</p>
+          <h4>Clear a level</h4>
+          <p>Choose a flight from the Mission Roster. Dock with at least the listed crew quota to clear the level. Bring every astronaut home for <b>Full Rescue</b>. Retrying restores the same starting map.</p>
           <p class="quick-keys"><kbd>P</kbd> Pause or resume <span>·</span> <kbd>R</kbd> Retry this layout</p>
         </section>
       </div>
     </dialog>
+  </main>
+  <main class="manual roster" id="roster" aria-labelledby="rosterTitle" hidden>
+    <header class="roster-head">
+      <div><span class="manual-mark" aria-hidden="true"></span> Orbital rescue</div>
+      <button type="button" id="rosterBack">Back to cover</button>
+    </header>
+    <div class="roster-leaf">
+      <div class="roster-title">
+        <h1 id="rosterTitle">Mission roster</h1>
+        <span id="playtestStamp" hidden>Playtest · all levels open</span>
+      </div>
+      <p class="roster-intro">Choose a flight. Dock with the listed crew quota to clear its level.</p>
+      <ol id="rosterEntries" aria-label="Select a mission"></ol>
+      <p class="chart-key" aria-label="Map legend"><span><i class="chart-ship"></i>Vessel</span><span><i class="chart-suit"></i>Astronaut</span><span><i class="chart-debris"></i>Debris</span></p>
+    </div>
   </main>
   <main class="console" id="console" hidden>
     <header class="mast">
@@ -84,7 +101,7 @@
         <div class="tank" id="oxygenTank"><dt>Oxygen</dt><dd id="oxygen">100%</dd></div>
         <div class="tank" id="fuelTank"><dt>Fuel</dt><dd id="fuel">100%</dd></div>
       </dl>
-      <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i></span><span id="seat">0 / 2 aboard</span></div>
+      <div class="crew"><span class="seats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="crew-text"><span id="seat">0 aboard</span><small id="quota"></small></span></div>
       <div id="missionClock" class="mission-clock" role="timer" aria-label="Time left">
         <span>Time left</span><strong id="remaining">1:26</strong>
       </div>
@@ -94,7 +111,7 @@
       <div id="lessonKeys" class="lesson-keys" aria-hidden="true"></div>
     </section>
     <div class="scope">
-      <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the two drifting astronauts and dock at the striped opening."></canvas>
+      <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the drifting astronauts and dock at the striped opening."></canvas>
       <div class="overlay" id="overlay" hidden>
         <section class="dialog" role="dialog" aria-labelledby="message">
           <div class="strip"></div><p class="overline" id="report">Flight report</p>
@@ -104,7 +121,8 @@
             <div><dt>Oxygen</dt><dd id="finalOxygen"></dd></div>
             <div><dt>Fuel</dt><dd id="finalFuel"></dd></div>
           </dl>
-          <div class="buttons"><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">New Mission</button></div>
+          <p id="quotaResult" hidden></p>
+          <div class="buttons"><button id="nextLevel" hidden>Next Level</button><button id="resume">Resume flight</button><button id="restart">Retry This Layout</button><button id="dialogNewMission">Mission Roster</button></div>
         </section>
       </div>
     </div>
@@ -119,13 +137,13 @@
       <nav class="flight-actions" aria-label="Mission actions">
         <button type="button" id="skipPractice" hidden>Skip Tutorial</button>
         <button type="button" id="repeatPractice" hidden>Repeat Tutorial</button>
-        <button type="button" id="newMission">New Mission</button>
+        <button type="button" id="newMission">Mission Roster</button>
         <button type="button" id="soundToggle" aria-pressed="true">Sound on</button>
         <button type="button" id="backManual">Flight Manual</button>
       </nav>
     </footer>
   </main>
   <script type="module" src="./manual-diagram.js?v=12"></script>
-  <script type="module" src="./game.js?v=13"></script>
+  <script type="module" src="./game.js?v=14"></script>
 </body>
 </html>

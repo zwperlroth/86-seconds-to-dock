@@ -9,12 +9,17 @@ test('independent selections reach all sixteen layouts and orientations', () => 
     for (let turn = 0; turn < 4; turn++) {
       const draws = [(layout + .5) / 4, (turn + .5) / 4];
       const choice = chooseMission(() => draws.shift());
-      assert.deepEqual(choice, { layout, turn });
+      assert.deepEqual(choice, { level: 2, layout, turn });
       names.add(createMission(choice).layoutName);
     }
   }
   assert.equal(names.size, 4);
 });
+
+const campaignMaps = [
+  { level: 1, layout: 0 }, ...[0, 1, 2, 3].map(layout => ({ level: 2, layout })),
+  { level: 3, layout: 0 }, { level: 4, layout: 0 }, { level: 5, layout: 0 },
+];
 
 function spawns(s) {
   return [
@@ -25,10 +30,10 @@ function spawns(s) {
 }
 
 test('quarter-turns preserve positions, velocities and headings, clear of walls and each other', () => {
-  for (let layout = 0; layout < 4; layout++) {
-    const base = createMission({ layout, turn: 0 });
+  for (const { level, layout } of campaignMaps) {
+    const base = createMission({ level, layout, turn: 0 });
     for (let turn = 0; turn < 4; turn++) {
-      const rotated = createMission({ layout, turn });
+      const rotated = createMission({ level, layout, turn });
       const angle = turn * Math.PI / 2;
       const bodies = spawns(rotated);
       for (const [i, [entity, radius]] of bodies.entries()) {
@@ -87,13 +92,13 @@ test('the four encounters have their distinct advertised motion', () => {
   assert.ok(Math.hypot(dx+second.vx*6, dy+second.vy*6) > Math.hypot(dx,dy) + 20);
 });
 
-test('neither survivor can be reached by firing a tether from launch', () => {
+test('no survivor can be reached by firing a tether from launch', () => {
   const shotDuration = CONFIG.tetherRange / CONFIG.tetherSpeed;
   const shotTicks = Math.ceil(shotDuration / CONFIG.fixedStep) +
     Math.ceil(CONFIG.tetherRange / CONFIG.retractSpeed / CONFIG.fixedStep) + 1;
-  for (let layout = 0; layout < 4; layout++) {
+  for (const { level, layout } of campaignMaps) {
     for (let turn = 0; turn < 4; turn++) {
-      const state = createMission({ layout, turn });
+      const state = createMission({ level, layout, turn });
       for (const person of state.astronauts) {
         const distance = Math.hypot(person.x - state.x, person.y - state.y);
         // Even turning toward the suit and allowing it to drift toward the
@@ -120,11 +125,15 @@ test('half the encounter draws put the two suits on opposite sides of the statio
 });
 
 test('every mission starts with at least 250 units of open space between the suits', () => {
-  for (let layout = 0; layout < 4; layout++) {
+  for (const { level, layout } of campaignMaps) {
     for (let turn = 0; turn < 4; turn++) {
-      const { astronauts: [a, b], layoutName } = createMission({ layout, turn });
-      const gap = Math.hypot(a.x - b.x, a.y - b.y) - 2 * CONFIG.astronautRadius;
-      assert.ok(gap >= 250, `${layoutName} at ${turn * 90}° leaves ${gap} units`);
+      const { astronauts, layoutName } = createMission({ level, layout, turn });
+      for (const [i, a] of astronauts.entries()) {
+        for (const b of astronauts.slice(i + 1)) {
+          const gap = Math.hypot(a.x - b.x, a.y - b.y) - 2 * CONFIG.astronautRadius;
+          assert.ok(gap >= 250, `${layoutName} at ${turn * 90}° leaves ${gap} units`);
+        }
+      }
     }
   }
 });

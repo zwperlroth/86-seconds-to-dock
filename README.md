@@ -14,12 +14,17 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | P | Pause or resume |
 | R | Retry the same layout and orientation, or repeat the tutorial |
 
-The game opens on the cover of the rescue flight manual. Choose **Open Instruction Manual** for a short illustrated guide, or start a flight directly from the cover. **Launch Mission** starts the oxygen clock immediately. **New Mission** chooses one of four hand-designed layouts and a random quarter turn. Ships, astronauts, debris, velocities, and the docking opening rotate together. **Retry This Layout** restores the same starting state, including full tanks and empty seats.
+**Launch Mission** opens the Mission Roster. Selecting a level starts its clock. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
 
-- **Shared drift** — the astronauts travel together.
-- **Drifting apart** — the astronauts separate as you approach.
-- **Crossing debris** — a fragment crosses the direct route to the crew.
-- **Outbound survivor** — the second astronaut drifts away from the station.
+| Level | Crew to return | Thrust (u/s²) | Full burn time | Station speed |
+| --- | --- | --- | --- | --- |
+| First Contact | 1 of 1 | 35 | 12.5 s | Base |
+| Rescue Pair | 2 of 2 | 35 | 12.5 s | Base |
+| The Crossing | 2 of 2 | 55 | 10.5 s | +10% |
+| The Fork | 2 of 3 | 75 | 8.5 s | +20% |
+| Broken Orbit | 4 of 5 | 100 | 6.5 s | +30% |
+
+Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. The Fork spreads three pickups across separate arms. Broken Orbit places five suits along an arc around the station. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
 
 Choose **TUTORIAL** for one astronaut, unlimited fuel and oxygen, a rotating port, and a clear flight area. The prompts respond to what your ship does. Build a little speed, release thrust to coast, turn against your velocity and thrust to brake, then match drift, latch, and dock. Use **Skip Tutorial** to launch a timed mission or **Repeat Tutorial** to start the lesson again.
 
@@ -29,11 +34,11 @@ The ship’s travel arrow points to its predicted position three seconds ahead. 
 
 ## Return to the station
 
-Approach the striped opening nose-first. Bring the entire circular hull through the opening within 25° of the inward direction and at most 18 units/s relative to the port. Turn against your drift and thrust to slow down. A gentle misalignment bounces you away for another try. A fast station impact, debris strike, boundary crossing, empty oxygen tank, or loss of both astronauts ends the mission.
+Approach the striped opening nose-first. Bring the entire circular hull through the opening within 25° of the inward direction and at most 18 units/s relative to the port. Turn against your drift and thrust to slow down. A gentle misalignment bounces you away for another try. A fast station impact, debris strike, boundary crossing, empty oxygen tank, or loss of every astronaut ends the mission.
 
-Every mission has 86 seconds of oxygen, regardless of crew aboard. The mission clock turns amber at 30 seconds and pulses red in the final ten. Pausing freezes the countdown. A full fuel tank provides 12.5 seconds of thrust. Coasting and turning are free. With an empty fuel tank you can coast, turn, and fire the tether.
+Every mission has 86 seconds of oxygen, regardless of crew aboard. The mission clock turns amber at 30 seconds and pulses red in the final ten. Pausing freezes the countdown. Each roster entry lists the full tank’s burn time. Coasting and turning are free. With an empty fuel tank you can coast, turn, and fire the tether.
 
-Dock with one survivor for **Rescue** or both for **Full Rescue**. Docking with empty seats ends the mission unsuccessfully. Flight stops immediately at the end of a run. The report appears one second later with the reason, crew returned, and remaining oxygen and fuel.
+Docking with survivors earns **Rescue**, or **Full Rescue** when everyone returns. Meeting the listed quota clears the level and offers the next flight. Docking with empty seats ends the mission unsuccessfully. Flight stops immediately at the end of a run. The report appears one second later with the reason, crew returned, and remaining oxygen and fuel.
 
 ## Flight instruments and sound
 
@@ -43,8 +48,8 @@ A fatal hull collision with an astronaut sends a brief spray of red droplets alo
 
 The ship has a four-frame exhaust animation at 12 fps. Engine rumble follows thrust, the tether clicks on contact with a successful latch, and a two-note chirp marks boarding. In timed missions a warning ticks once per remaining second from ten through one.
 
-The timed mission plays an original synth score that reaches its first peak at half oxygen. A new bass rhythm and synth-brass fanfare build to octave blasts and snare rolls in the final ten seconds. Pausing preserves the playback position. Retry starts the score from its first bar. When oxygen reaches zero, a descending brass phrase resolves into a low minor chord that rings out over the mission report. The tutorial loops the quiet opening four bars at a steady intensity. The title has button sounds only. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
+Each level has its own original synth score. First Contact uses the original launch theme, Rescue Pair uses a call and response, The Crossing emphasizes syncopation, The Fork uses bells in triplets, and Broken Orbit mixes uneven bass pulses with octave brass. Each builds toward the oxygen deadline. Pausing preserves the playback position. Retry starts the score from its first bar. When oxygen reaches zero, a descending brass phrase resolves into a low minor chord that rings out over the mission report. The tutorial loops the quiet opening four bars at a steady intensity. The title has button sounds only. Flight effects play in both modes. Use the **Sound** control to mute or restore output.
 
 ## Verify
 
-Run `node --test` with Node 18 or newer. Tests cover inertial flight, tether and hull contact, the fixed oxygen clock, moving-port docking, hazards, all sixteen layout/orientation combinations, exact retries, paused state, and full tutorial and rescue flights using ordinary inputs. Physics runs in fixed 1/120-second steps. Tuning constants are in `physics.js`.
+Run `node --test` with Node 18 or newer. Tests cover inertial flight, tether and hull contact, the fixed oxygen clock, moving-port docking, hazards, campaign progress, layout orientations, exact retries, paused state, and full tutorial and rescue flights using ordinary inputs. Physics runs in fixed 1/120-second steps. Tuning constants are in `physics.js`.

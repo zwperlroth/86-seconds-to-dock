@@ -1,13 +1,17 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=12';
-import { chooseMission, createMission } from './layouts.js?v=12';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=12';
-import { createFlightAudio } from './audio.js?v=11';
+} from './physics.js?v=14';
+import { chooseMission, createMission } from './layouts.js?v=14';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=14';
+import { createFlightAudio } from './audio.js?v=14';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 
+import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=14';
+import { renderRoster } from './roster.js?v=14';
+
+const best = loadBest();
 const canvas = document.querySelector('#flight');
 const ctx = canvas.getContext('2d');
 const hud = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id, el]));
@@ -41,11 +45,11 @@ function begin(next) {
   state = next;
   endedAt = null;
   const practice = Boolean(state.practice);
-  sound.begin(!practice, () => next.elapsed);
+  sound.begin(!practice, () => next.elapsed, next.level);
   canvas.setAttribute('aria-label', practice
     ? 'Flight tutorial. Your ivory ship starts on the right, with the orange astronaut to its left. Rescue the astronaut and dock at the striped opening.'
-    : 'Timed rescue mission. Rescue the two astronauts and dock at the striped opening.');
-  hud.manual.hidden = true;
+    : 'Timed rescue mission. Return at least ' + state.quota + ' of ' + state.astronauts.length + ' astronauts to the striped port.');
+  hud.manual.hidden = hud.roster.hidden = true;
   hud.console.hidden = false;
   hud.overlay.hidden = true;
   hud.tutorial.hidden = !practice;
@@ -53,13 +57,16 @@ function begin(next) {
   hud.repeatPractice.hidden = !practice;
   hud.newMission.hidden = practice;
   hud.restart.textContent = practice ? 'Repeat Tutorial' : 'Retry This Layout';
-  hud.dialogNewMission.textContent = practice ? 'Launch Mission' : 'New Mission';
-  hud.layoutInfo.textContent = practice ? 'TUTORIAL' : state.layoutName + ' · ' + selection.turn * 90 + '°';
+  hud.dialogNewMission.textContent = 'Mission Roster';
+  hud.layoutInfo.textContent = practice ? 'TUTORIAL' :
+    'Level ' + state.level + ' · ' + LEVELS[state.level - 1].name +
+    (state.level === 2 ? ' / ' + state.layoutName : '');
   seats.forEach((icon,i) => { icon.hidden = i >= state.astronauts.length; });
   canvas.focus({ preventScroll: true });
 }
-function newMission() {
-  selection = chooseMission();
+function launchLevel(level) {
+  if (!isUnlocked(level, completedLevels(best), PLAYTEST)) return;
+  selection = chooseMission(Math.random, level);
   begin(createMission(selection));
 }
 function startPractice() {
@@ -70,14 +77,26 @@ function retry() {
   if (state.practice) startPractice();
   else begin(createMission(selection));
 }
+function showRoster() {
+  sound.stop();
+  const previousLevel = state?.level || 1;
+  state = selection = null;
+  clearInput();
+  hud.console.hidden = hud.manual.hidden = true;
+  hud.roster.hidden = false;
+  renderRoster(completedLevels(best), best, PLAYTEST, launchLevel);
+  const entries = hud.rosterEntries.querySelectorAll('button');
+  entries[previousLevel - 1]?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
 function showManual() {
   sound.stop();
   state = null;
   selection = null;
   clearInput();
-  hud.console.hidden = true;
+  hud.console.hidden = hud.roster.hidden = true;
   hud.manual.hidden = false;
-  hud.practice.focus({ preventScroll: true });
+  hud.launch.focus({ preventScroll: true });
 }
 function pause() {
   if (!state || state.ended) return;
@@ -139,8 +158,11 @@ hud.restart.addEventListener('click', retry);
 hud.backManual.addEventListener('click', showManual);
 hud.practice.addEventListener('click', startPractice);
 hud.repeatPractice.addEventListener('click', startPractice);
-for (const button of [hud.launch, hud.newMission, hud.skipPractice, hud.dialogNewMission]) {
-  button.addEventListener('click', newMission);
+hud.rosterBack.addEventListener('click', showManual);
+hud.skipPractice.addEventListener('click', () => launchLevel(1));
+hud.nextLevel.addEventListener('click', () => launchLevel(state.level + 1));
+for (const button of [hud.launch, hud.newMission, hud.dialogNewMission]) {
+  button.addEventListener('click', showRoster);
 }
 
 function updateVelocity(x, y) {
@@ -263,7 +285,15 @@ function drawStation() {
   const y = port.y + 49;
   ctx.strokeStyle = '#c49c72'; ctx.lineWidth = .7; ctx.beginPath();
   ctx.moveTo(future.x+4, future.y+4); ctx.lineTo(port.x+15, y-3); ctx.lineTo(port.x+23,y-3); ctx.stroke();
-  label(count ? `Dock to finish · ${count} of ${state.astronauts.length} aboard` : 'PORT / +3 s', port.x+25,y,'#eebc87');
+  let cue = 'PORT / +3 s';
+  if (count) {
+    const survivors = state.astronauts.filter(suit => suit.status !== 'dead').length;
+    if (!state.practice && survivors < state.quota) cue = 'Quota out of reach · return survivors';
+    else if (state.practice || count === survivors) cue = 'Crew aboard · dock to finish';
+    else if (count >= state.quota) cue = 'Quota met · dock or go for all ' + state.astronauts.length;
+    else cue = (state.quota - count) + ' more needed to clear level';
+  }
+  label(cue, port.x+25,y,'#eebc87');
 }
 function drawDebris(fragment, index) {
   ctx.save(); ctx.translate(fragment.x,fragment.y);
@@ -365,6 +395,8 @@ function readouts(reportReady) {
   hud.missionClock.classList.toggle('pulsing', critical && !state.paused && !state.ended);
   hud.fuel.textContent = state.practice ? 'Unlimited' : state.fuel.toFixed(1) + '%';
   hud.seat.textContent = count + ' / ' + state.astronauts.length + ' aboard';
+  hud.quota.hidden = Boolean(state.practice);
+  if (!state.practice) hud.quota.textContent = count >= state.quota ? 'Quota met · dock to clear' : 'Return ' + state.quota + ' to clear';
   seats.forEach((icon,i) => icon.classList.toggle('on',i<count));
   hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Tutorial' : 'In flight';
   showApproach(count);
@@ -393,10 +425,19 @@ function readouts(reportReady) {
   hud.detail.textContent = state.ended ? state.reason : 'Press P to resume.';
   hud.results.hidden = !state.ended;
   hud.resume.hidden = state.ended;
-  hud.returned.textContent = (['Rescue','Full Rescue','Tutorial complete'].includes(state.result) ? count : 0) + ' / ' + state.astronauts.length;
+  const returned = state.returned || 0;
+  const cleared = !state.practice && returned >= state.quota;
+  hud.returned.textContent = returned + ' / ' + state.astronauts.length;
+  hud.nextLevel.hidden = !cleared || state.level === LEVELS.length;
+  hud.quotaResult.hidden = !state.ended || Boolean(state.practice);
+  if (!hud.quotaResult.hidden) {
+    hud.quotaResult.textContent = cleared ? 'Level ' + state.level + ' cleared' +
+      (completedLevels(best).length === LEVELS.length ? ' · Campaign complete' : '') :
+      'Level ' + state.level + ' requires ' + state.quota + ' returned · ' + returned + ' delivered';
+  }
   hud.finalOxygen.textContent = state.practice ? 'Unlimited' : state.oxygen.toFixed(1) + ' units / ' + pct + '%';
   hud.finalFuel.textContent = hud.fuel.textContent;
-  if (opening) (state.ended ? hud.restart : hud.resume).focus({preventScroll:true});
+  if (opening) (state.paused ? hud.resume : hud.nextLevel.hidden ? hud.restart : hud.nextLevel).focus({preventScroll:true});
 }
 function frame(time) {
   requestAnimationFrame(frame);
@@ -413,6 +454,7 @@ function frame(time) {
       else step(state,input,CONFIG.fixedStep);
       accumulator -= CONFIG.fixedStep;
       if (state.ended) {
+        if (!state.practice && state.returned) recordReturn(best, state.level, state.returned);
         sound.finish(state.oxygen === 0);
         break;
       }

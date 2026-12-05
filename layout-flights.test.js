@@ -43,7 +43,7 @@ const routes = [
 
 const keys = { left: { left: true }, right: { right: true }, thrust: { up: true }, coast: {} };
 
-function replay(state, legs) {
+function replay(state, legs, expectedCrew = state.astronauts.length) {
   for (const leg of legs) {
     for (const command of leg.split(' ')) {
       if (command === 'space') {
@@ -56,16 +56,45 @@ function replay(state, legs) {
       }
     }
   }
-  assert.equal(state.result, 'Full Rescue', state.reason || state.notice);
-  assert.equal(crewCount(state), 2);
+  const outcome = expectedCrew === state.astronauts.length ? 'Full Rescue' : 'Rescue';
+  assert.equal(state.result, outcome, state.reason || state.notice);
+  assert.equal(crewCount(state), expectedCrew);
   assert.ok(state.oxygen > 0);
 }
 
-for (const [layout, legs] of routes.entries()) {
-  const name = createMission({ layout, turn: 0 }).layoutName;
-  test(`${name}: both suits return at each quarter-turn, including on retry`, () => {
+// Each higher-level route visits every signal, including the optional ones, before docking.
+const campaignFlights = [
+  { level: 1, layout: 0, legs: [
+    'left:45 thrust:127 coast:226 left:120 thrust:127 right:64 right:1 space coast:124',
+    'right:106 thrust:72 coast:460 left:120 thrust:72 left:66 thrust:45 coast:951',
+  ] },
+  { level: 3, layout: 0, legs: [
+    'left:22 thrust:94 coast:156 left:120 thrust:94 right:66 left:1 space coast:62',
+    'left:92 thrust:94 coast:339 left:120 thrust:94 right:85 thrust:94 coast:270 left:120 thrust:94 right:80 thrust:94 coast:374 left:120 thrust:94 left:73 right:1 space coast:53',
+    'left:114 thrust:59 coast:2 left:120 thrust:59 right:97 thrust:26 coast:1025',
+  ] },
+  { level: 4, layout: 0, legs: [
+    'left:13 thrust:67 coast:313 left:120 thrust:67 left:82 space coast:127',
+    'left:83 thrust:67 coast:314 left:120 thrust:67 right:92 thrust:67 coast:436 left:120 thrust:67 left:83 space coast:247',
+    'left:91 thrust:67 coast:385 left:120 thrust:67 right:77 thrust:67 coast:209 left:120 thrust:67 left:63 right:1 space coast:108',
+    'right:106 thrust:15 left:120 thrust:15 left:118 thrust:19 right:5 coast:1047',
+  ] },
+  { level: 5, layout: 0, legs: [
+    'right:17 thrust:40 coast:322 left:120 thrust:40 right:100 space coast:47',
+    'right:53 thrust:40 coast:818 left:120 thrust:40 right:67 space coast:70',
+    'right:103 thrust:40 coast:714 left:120 thrust:40 right:68 space coast:103',
+    'right:99 thrust:40 coast:569 left:120 thrust:40 right:64 space coast:138',
+    'right:95 thrust:40 coast:562 left:120 thrust:40 right:82 left:1 space coast:82',
+    'right:120 thrust:31 coast:71 left:120 thrust:31 left:116 thrust:13 coast:1105',
+  ] },
+  ...routes.map((legs, layout) => ({ level: 2, layout, legs })),
+];
+
+for (const { level, layout, legs } of campaignFlights) {
+  const name = createMission({ level, layout, turn: 0 }).layoutName;
+  test(`Level ${level} / ${name}: all suits return at each quarter-turn, including on retry`, () => {
     for (let turn = 0; turn < 4; turn++) {
-      const selection = { layout, turn };
+      const selection = { level, layout, turn };
       const first = createMission(selection);
       const startingState = structuredClone(first);
       replay(first, legs);
@@ -73,6 +102,31 @@ for (const [layout, legs] of routes.entries()) {
       assert.deepEqual(retry, startingState);
       replay(retry, legs);
       assert.deepEqual(retry, first);
+    }
+  });
+}
+
+// Exercise the choice to dock as soon as the quota is met on the two larger maps.
+const quotaFlights = [
+  { level: 4, legs: [
+    'left:13 thrust:69 coast:352 left:120 thrust:69 left:62 space coast:90',
+    'left:103 thrust:69 coast:330 left:120 thrust:69 right:92 thrust:69 coast:465 left:120 thrust:69 left:82 right:1 space coast:52',
+    'left:95 thrust:69 coast:591 left:120 thrust:69 right:59 thrust:30 coast:691 left:120 thrust:30 right:68 thrust:19 right:2 coast:979',
+  ] },
+  { level: 5, legs: [
+    'right:19 thrust:40 coast:359 left:120 thrust:40 right:79 right:1 space coast:37',
+    'right:73 thrust:40 coast:748 left:120 thrust:40 right:70 space coast:143',
+    'right:93 thrust:40 coast:621 left:120 thrust:40 right:103 space coast:77',
+    'right:64 thrust:40 coast:646 left:120 thrust:40 right:79 left:1 space coast:48',
+    'right:77 thrust:40 coast:552 left:120 thrust:40 left:49 thrust:28 coast:309 left:120 thrust:28 left:99 thrust:13 right:1 coast:1088',
+  ] },
+];
+for (const { level, legs } of quotaFlights) {
+  test(`Level ${level}: the crew can dock at quota and leave the optional astronaut in flight`, () => {
+    for (let turn = 0; turn < 4; turn++) {
+      const state = createMission({ level, layout: 0, turn });
+      replay(state, legs, state.quota);
+      assert.equal(state.astronauts.filter(person => person.status === 'free').length, 1);
     }
   });
 }

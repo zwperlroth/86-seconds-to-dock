@@ -1,4 +1,4 @@
-import { CONFIG, createState, step } from './physics.js?v=12';
+import { CONFIG, createState, step } from './physics.js?v=14';
 
 // Small speeds let the pilot turn around and see the effect well before reaching an edge.
 const firstBurnSpeed = 5;
@@ -50,7 +50,7 @@ const lessons = {
   },
   complete: {
     title: 'Tutorial complete', keys: [],
-    text: 'Your astronaut is home. Launch a mission to rescue two before oxygen runs out.',
+    text: 'Your astronaut is home. Open the mission roster to choose your first timed rescue.',
   },
 };
 
@@ -73,7 +73,7 @@ export function stepPractice(state, input, dt) {
   step(state, input, dt);
   const lesson = state.practice;
   if (state.ended) {
-    if (state.result === 'Rescue') {
+    if (state.returned > 0) {
       lesson.stage = 'complete';
       state.result = 'Tutorial complete';
     }
