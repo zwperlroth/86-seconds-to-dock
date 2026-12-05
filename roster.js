@@ -1,14 +1,14 @@
 import { LEVELS, isUnlocked } from './campaign.js?v=16';
-import { createMission } from './layouts.js?v=16';
-import { CONFIG } from './physics.js?v=16';
+import { createMission } from './layouts.js?v=18';
+import { CONFIG } from './physics.js?v=18';
 
-import { drawStationCourse } from './camera.js?v=16';
+import { drawStationCourse } from './camera.js?v=18';
 
 function drawChart(canvas, level) {
   const state = createMission({ level, layout: 0, turn: 0 });
   const ctx = canvas.getContext('2d');
   const { worldWidth: width, worldHeight: height } = state;
-  const { boundaryInset, stationRadius } = CONFIG;
+  const { stationRadius } = CONFIG;
   ctx.scale(canvas.width / width, canvas.height / height);
   const symbolScale = width / CONFIG.width;
 
@@ -20,9 +20,6 @@ function drawChart(canvas, level) {
   for (let x = 100; x < width; x += 100) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
   for (let y = 100; y < height; y += 100) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
   ctx.stroke();
-  ctx.strokeStyle = '#827f67';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(boundaryInset, boundaryInset, width - 2 * boundaryInset, height - 2 * boundaryInset);
 
   const { x, y, angle } = state.station;
   if (state.station.vx || state.station.vy) {

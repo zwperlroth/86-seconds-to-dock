@@ -1,17 +1,17 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=17';
-import { chooseMission, createMission } from './layouts.js?v=16';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=17';
+} from './physics.js?v=18';
+import { chooseMission, createMission } from './layouts.js?v=18';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=18';
 import { createFlightAudio } from './audio.js?v=15';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 
 import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=16';
-import { renderRoster } from './roster.js?v=16';
+import { renderRoster } from './roster.js?v=18';
 
-import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=17';
+import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=18';
 
 const best = loadBest();
 const canvas = document.querySelector('#flight');
@@ -228,10 +228,8 @@ function predict(body, color) {
 function label(text, x, y, color = '#dfcfaf') {
   ctx.font = '9px "Courier New", monospace';
   const width = ctx.measureText(text).width;
-  const left = Math.max(26, Math.min(x, state.worldWidth - 27 - width));
-  const baseline = Math.max(37, Math.min(y, state.worldHeight - 27));
-  ctx.fillStyle = '#121411d9'; ctx.fillRect(left-2,baseline-9,width+4,12);
-  ctx.fillStyle = color; ctx.fillText(text,left,baseline);
+  ctx.fillStyle = '#121411d9'; ctx.fillRect(x-2,y-9,width+4,12);
+  ctx.fillStyle = color; ctx.fillText(text,x,y);
 }
 // Put the two identification plates on opposite sides of their subjects.
 function tutorialCallout(body, text, direction, radius, color) {
@@ -240,10 +238,7 @@ function tutorialCallout(body, text, direction, radius, color) {
   ctx.font = 'bold ' + size + 'px "Courier New", monospace';
   const width = ctx.measureText(text).width + size;
   const height = size * 1.6;
-  const left = Math.max(4, Math.min(body.x - width / 2, CONFIG.width - width - 4));
-  const space = radius + 4 + size * 1.5 + height;
-  if (body.y < space) direction = 1;
-  if (CONFIG.height - body.y < space) direction = -1;
+  const left = body.x - width / 2;
   const tipY = body.y + direction * (radius + 4);
   const edgeY = tipY + direction * size * 1.5;
   const top = direction > 0 ? edgeY : edgeY - height;

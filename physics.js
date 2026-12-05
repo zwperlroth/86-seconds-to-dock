@@ -2,7 +2,7 @@
 const shipRadius = 11.5;
 const noseOffset = shipRadius * 1.5;
 export const CONFIG = Object.freeze({
-  width: 1000, height: 600, boundaryInset: 24, shipRadius, noseOffset,
+  width: 1000, height: 600, shipRadius, noseOffset,
   astronautRadius: 12.25, tetherRange: 3 * (shipRadius + noseOffset),
   tetherSpeed: 120, retractSpeed: 160, reelSpeed: 24,
   latchSpeed: 18, fatalHullSpeed: 26, predictionSeconds: 3,
@@ -105,14 +105,9 @@ export function step(state, input, dt) {
     endMission(state, state.astronauts.length === 1 ? 'Astronaut lost' : state.astronauts.length === 2 ? 'Both astronauts lost' : 'All astronauts lost');
     return;
   }
-  const edge = CONFIG.boundaryInset + CONFIG.shipRadius;
-  if (state.x < edge || state.x > state.worldWidth - edge || state.y < edge || state.y > state.worldHeight - edge) {
-    endMission(state, 'Flight boundary crossed');
-    return;
-  }
   for (const fragment of state.debris) {
     const start = { x: fragment.x, y: fragment.y };
-    drift(fragment, fragment.radius, dt, state);
+    drift(fragment, dt);
     const hit = contactTime(oldShip, state, start, fragment, CONFIG.shipRadius + fragment.radius);
     if (hit !== Infinity) {
       wreckShip(state, oldShip, hit, 'Debris strike');
@@ -201,18 +196,9 @@ function hitHull(state, astronaut, oldShip, oldAstronaut, fraction, speed, dt) {
   astronaut.y = state.y + ny * separation + (astronaut.vy - state.vy) * remaining;
 }
 
-function drift(body, radius, dt, { worldWidth, worldHeight }) {
-  const edge = CONFIG.boundaryInset + radius;
+function drift(body, dt) {
   body.x += body.vx * dt;
   body.y += body.vy * dt;
-  if (body.x < edge || body.x > worldWidth - edge) {
-    body.vx = body.x < edge ? Math.abs(body.vx) : -Math.abs(body.vx);
-    body.x = Math.min(worldWidth - edge, Math.max(edge, body.x));
-  }
-  if (body.y < edge || body.y > worldHeight - edge) {
-    body.vy = body.y < edge ? Math.abs(body.vy) : -Math.abs(body.vy);
-    body.y = Math.min(worldHeight - edge, Math.max(edge, body.y));
-  }
 }
 
 function advanceRescue(state, oldShip, oldTip, dt) {
@@ -242,7 +228,7 @@ function advanceRescue(state, oldShip, oldTip, dt) {
   astronauts.forEach((person, index) => {
     if (person.status !== 'free') return;
     const start = { x: person.x, y: person.y };
-    drift(person, CONFIG.astronautRadius, dt, state);
+    drift(person, dt);
     const hull = contactTime(oldShip, state, start, person, CONFIG.shipRadius + CONFIG.astronautRadius);
     if (hull !== Infinity) events.push({ time: hull, kind: 'hull', index, start });
     if (tether.phase === 'extending') {

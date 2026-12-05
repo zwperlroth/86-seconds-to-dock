@@ -22,8 +22,8 @@ test('pause freezes all simulation state, resume continues',()=>{
  advance(s,{up:true,right:true},5); assert.deepEqual(s,frozen); assert.deepEqual(acceleration(s,{up:true}),{ax:0,ay:0});
  togglePause(s); advance(s,{},0.5); assert.ok(s.x>frozen.x); near(s.vx,frozen.vx);
 });
-test('boundary ends and freezes run; fresh state resets everything',()=>{
- const s=flightState(); advance(s,{up:true},7); assert.equal(s.reason,'Flight boundary crossed'); assert.equal(s.ended,true); const ended=structuredClone(s);
+test('a finished run freezes; a fresh state resets everything',()=>{
+ const s=flightState(); s.oxygen=0.01; advance(s,{up:true},1); assert.equal(s.reason,'Oxygen depleted'); assert.equal(s.ended,true); const ended=structuredClone(s);
  advance(s,{up:true},1); togglePause(s); assert.deepEqual(s,ended);
  const fresh=createState(); assert.equal(fresh.ended,false); assert.equal(fresh.paused,false); near(fresh.oxygen,86); near(fresh.fuel,100); assert.equal(fresh.astronauts.length,2);
 });
@@ -51,20 +51,22 @@ test('a full mission tank supplies 12.5 seconds of thrust while the tutorial tan
   }
 });
 
-test('wide-sector collisions use the moving world border for vessel, suits and debris', () => {
-  const s = createState(2400, 1440);
-  Object.assign(s, {x: 1800, y: 1050, vx: 5, vy: 0});
-  const suit = {x: 1900, y: 1100, vx: 4, vy: 3, status: 'free'};
-  const fragment = {x: 1850, y: 900, vx: 4, vy: 3, radius: 8};
-  s.astronauts = [suit]; s.debris = [fragment];
-  advance(s, {}, .5);
-  assert.equal(s.ended, false);
-  near(suit.x, 1902); near(fragment.y, 901.5);
-  suit.x = s.worldWidth - CONFIG.boundaryInset - CONFIG.astronautRadius;
-  fragment.y = s.worldHeight - CONFIG.boundaryInset - fragment.radius;
-  step(s, {}, CONFIG.fixedStep);
-  assert.ok(suit.vx < 0 && fragment.vy < 0);
-  s.x = s.worldWidth - CONFIG.boundaryInset - CONFIG.shipRadius;
-  step(s, {}, CONFIG.fixedStep);
-  assert.equal(s.reason, 'Flight boundary crossed');
+test('vessel, free astronaut and debris coast beyond either side of the opening chart', () => {
+  for (const [width, height] of [[1000, 600], [2400, 1440]]) {
+    for (const sign of [-1, 1]) {
+      const s = createState(width, height);
+      const x = sign > 0 ? width - 70 : 70;
+      const y = sign > 0 ? height - 70 : 70;
+      Object.assign(s, {x, y, vx: sign * 60, vy: sign * 60});
+      const suit = {x, y: height/2, vx: sign * 50, vy: 0, status: 'free'};
+      const fragment = {x: width/2, y, vx: 0, vy: sign * 40, radius: 8};
+      s.astronauts = [suit]; s.debris = [fragment];
+      advance(s, {}, 3);
+      assert.equal(s.ended, false);
+      near(s.x, x + sign * 180); near(s.y, y + sign * 180);
+      near(suit.x, x + sign * 150); near(fragment.y, y + sign * 120);
+      near(suit.vx, sign * 50); near(fragment.vy, sign * 40);
+      near(s.oxygen, 83);
+    }
+  }
 });

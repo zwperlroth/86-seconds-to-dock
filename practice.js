@@ -1,6 +1,6 @@
-import { CONFIG, createState, dockingApproach, step } from './physics.js?v=17';
+import { CONFIG, createState, dockingApproach, step } from './physics.js?v=18';
 
-// Small speeds let the pilot turn around and see the effect well before reaching an edge.
+// Small speeds give the pilot time to turn and see the effect of a braking burn.
 const firstBurnSpeed = 5;
 const requiredCoastDistance = 8;
 const brakeSpeedChange = 3;
@@ -24,7 +24,7 @@ const lessons = {
   },
   thrust: {
     title: '1 / 6 · Make a short burn', keys: [['↑', 'Hold briefly']],
-    text: 'Hold ↑ to accelerate along the nose. Your ship stays centered as the stars and sector border slide past.',
+    text: 'Hold ↑ to accelerate along the nose. Your ship stays centered as the stars slide past.',
   },
   coast: {
     title: '2 / 6 · Coast', keys: [['↑', 'Release']],

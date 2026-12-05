@@ -24,7 +24,7 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | Broken Orbit | 4 of 5 | 100 | 6.5 s | +30% |
 | Long Range | 4 of 5 | 100 | 6.5 s | +30% |
 
-Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. Broken Orbit places five suits along an arc around the station. In every mission the survey zooms toward the station, then pans to the rescue vessel. The camera follows your ship while the navigation chart shows the route home. In Long Range the station has lost its stabilizers and drifts across the larger sector. Its projected course passes near the fifth survivor. You can dock with four or intercept the fifth first. Nearby stars move faster than the distant field. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
+Rescue Pair draws from four layouts with different astronaut and debris drifts. The Crossing has a moving stream of broken panels. Broken Orbit places five suits along an arc around the station. In every mission the survey zooms toward the station, then pans to the rescue vessel. The camera follows your ship while the navigation chart shows the route home. In Long Range the station has lost its stabilizers and drifts across the larger sector. Its projected course passes near the fifth survivor. You can dock with four or intercept the fifth first. You can fly past the starting sector and use the navigation chart to find the station again. Nearby stars move faster than the distant field. Every flight draws a quarter-turn orientation. **Retry This Layout** repeats the exact starting configuration.
 
 Choose **TUTORIAL** for an untimed flight with one astronaut, unlimited propellant, and a gently drifting and rotating station. The survey and sector chart identify the vessel, suit, and station course. Follow the key diagrams at the top of the map to coast, brake, reel in the suit, and intercept the amber three-second port marker. Use **Skip Tutorial** to launch a timed mission or **Repeat Tutorial** to start the lesson again.
 
@@ -34,7 +34,7 @@ The ship’s travel arrow points to its predicted position three seconds ahead. 
 
 ## Return to the station
 
-Approach the striped opening nose-first. Bring the entire circular hull through the opening within 25° of the inward direction and at most 18 units/s relative to the port. Turn against your drift and thrust to slow down. A gentle misalignment bounces you away for another try. A fast station impact, debris strike, boundary crossing, empty oxygen tank, or loss of every astronaut ends the mission.
+Approach the striped opening nose-first. Bring the entire circular hull through the opening within 25° of the inward direction and at most 18 units/s relative to the port. Turn against your drift and thrust to slow down. A gentle misalignment bounces you away for another try. A fast station impact, debris strike, empty oxygen tank, or loss of every astronaut ends the mission.
 
 Every mission has 86 seconds of oxygen, regardless of crew aboard. The mission clock turns amber at 30 seconds and pulses red in the final ten. Pausing freezes the countdown. Each roster entry lists the full tank’s burn time. Coasting and turning are free. With an empty fuel tank you can coast, turn, and fire the tether.
 

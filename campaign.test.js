@@ -63,10 +63,9 @@ test('each engine delivers its rated acceleration and consumes its specified ful
   for (const level of LEVELS) {
     const state = createMission({ level:level.id, layout:0, turn:0 });
     state.heading = 0;
-    // Isolate the tank from the flight boundary and drifting hazards.
+    // Burn far from mission traffic to isolate the engine and tank.
+    state.x = -2000; state.y = -2000;
     for (let tick = 0; tick < Math.round(level.burnSeconds / CONFIG.fixedStep); tick++) {
-      state.x = 750; state.y = 300;
-      state.debris = [];
       step(state, {up:true}, CONFIG.fixedStep);
       if (tick === 0) assert.equal(state.ax, level.thrust);
     }

@@ -124,21 +124,15 @@ test('drifting debris moves and a fragment striking the ship ends the run', () =
   near(state.wreck.y, state.y);
 });
 
-test('oxygen depletion and crossing the flight boundary have distinct terminal reasons', () => {
+test('oxygen depletion ends the run even beyond the opening chart', () => {
   const empty = createState();
+  empty.x = -1000;
   empty.oxygen = dt / 2;
   fly(empty, 0.1);
   assert.equal(empty.ended, true);
   near(empty.oxygen, 0);
   assert.match(empty.reason, /oxygen/i);
   assert.equal(empty.wreck, undefined);
-  const outside = createState();
-  outside.x = CONFIG.width - CONFIG.boundaryInset - CONFIG.shipRadius;
-  outside.vx = 10;
-  step(outside, {}, dt);
-  assert.equal(outside.ended, true);
-  assert.match(outside.reason, /boundary/i);
-  assert.equal(outside.wreck, undefined);
 });
 
 test('one lost astronaut leaves a rescue possible; losing the second ends the mission', () => {

@@ -1,5 +1,5 @@
 // Camera and charts use logical screen pixels; only the flight physics uses world units.
-import { CONFIG, stationDriftRemaining } from './physics.js?v=17';
+import { CONFIG, stationDriftRemaining } from './physics.js?v=18';
 
 const W = CONFIG.width, H = CONFIG.height;
 const TRACK_ZOOM = 1.5;
@@ -77,24 +77,6 @@ export function drawDeepSpace(ctx, state, camera) {
   ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
   drawStars(ctx, camera, state);
 
-  const inset = CONFIG.boundaryInset, z = camera.zoom;
-  const left = W / 2 + (inset - camera.x) * z, top = H / 2 + (inset - camera.y) * z;
-  const w = (state.worldWidth - inset * 2) * z, h = (state.worldHeight - inset * 2) * z;
-  ctx.fillStyle = 'rgba(5,5,7,.54)';
-  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(left, top, w, h); ctx.fill('evenodd');
-  ctx.strokeStyle = '#c0a888'; ctx.lineWidth = 1.1; ctx.strokeRect(left, top, w, h);
-  ctx.beginPath();
-  for (let i = 0; i * 50 * z <= w; i++) {
-    const x = left + i * 50 * z, tick = i % 5 ? 3 : 7;
-    ctx.moveTo(x, top); ctx.lineTo(x, top - tick);
-    ctx.moveTo(x, top + h); ctx.lineTo(x, top + h + tick);
-  }
-  for (let i = 0; i * 50 * z <= h; i++) {
-    const y = top + i * 50 * z, tick = i % 5 ? 3 : 7;
-    ctx.moveTo(left, y); ctx.lineTo(left - tick, y);
-    ctx.moveTo(left + w, y); ctx.lineTo(left + w + tick, y);
-  }
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -149,14 +131,34 @@ export function drawSurveyLabels(ctx, state, camera, prelaunchSeconds = 0) {
   ctx.restore();
 }
 
-// North-up chart. Its viewport rectangle makes the current zoom and visible sector explicit.
+// Keep the original survey as the baseline. Expand the chart when a flight or
+// a drifting rescue target leaves that area. All markers share one north-up scale.
+function chartProjection(state, camera, seconds, w, h) {
+  const station = state.station;
+  const farX = station.x + station.vx * seconds, farY = station.y + station.vy * seconds;
+  const halfWidth = W / (2 * camera.zoom), halfHeight = H / (2 * camera.zoom);
+  let minX = Math.min(0, camera.x - halfWidth, station.x - CONFIG.stationRadius, farX);
+  let minY = Math.min(0, camera.y - halfHeight, station.y - CONFIG.stationRadius, farY);
+  let maxX = Math.max(state.worldWidth, camera.x + halfWidth, station.x + CONFIG.stationRadius, farX);
+  let maxY = Math.max(state.worldHeight, camera.y + halfHeight, station.y + CONFIG.stationRadius, farY);
+  for (const suit of state.astronauts) {
+    if (suit.status !== 'free' && suit.status !== 'reeling') continue;
+    minX = Math.min(minX, suit.x); minY = Math.min(minY, suit.y);
+    maxX = Math.max(maxX, suit.x); maxY = Math.max(maxY, suit.y);
+  }
+  const scale = Math.min((w - 12) / (maxX - minX), (h - 12) / (maxY - minY));
+  return { centerX: (minX + maxX) / 2, centerY: (minY + maxY) / 2, scale };
+}
+
 export function drawNavigation(ctx, state, camera) {
   const drifting = Boolean(state.station.vx || state.station.vy);
-  const w = 176, scale = Math.min(w / state.worldWidth, 108 / state.worldHeight);
-  const h = state.worldHeight * scale, left = W - w - 16;
+  const seconds = drifting ? (state.practice ? stationDriftRemaining(state) : state.oxygen) : 0;
+  const w = 176, h = 106, left = W - w - 16;
+  const { centerX, centerY, scale } = chartProjection(state, camera, seconds, w, h);
   const legendHeight = drifting ? 33 : 19;
   const top = H - h - legendHeight - 11;
-  const x = worldX => left + worldX * scale, y = worldY => top + worldY * scale;
+  const x = worldX => left + w / 2 + (worldX - centerX) * scale;
+  const y = worldY => top + h / 2 + (worldY - centerY) * scale;
   ctx.save();
   ctx.fillStyle = '#121713ed'; ctx.strokeStyle = '#928775'; ctx.lineWidth = 1;
   ctx.fillRect(left - 5, top - 18, w + 10, h + legendHeight + 18);
@@ -175,8 +177,8 @@ export function drawNavigation(ctx, state, camera) {
   ctx.strokeStyle = '#687665'; ctx.strokeRect(left, top, w, h);
 
   const station = state.station, angle = station.angle;
-  const sx = x(station.x), sy = y(station.y), r = CONFIG.stationRadius * scale;
-  if (drifting) drawStationCourse(ctx, station, sx, sy, scale, state.practice ? stationDriftRemaining(state) : state.oxygen);
+  const sx = x(station.x), sy = y(station.y), r = Math.max(3, CONFIG.stationRadius * scale);
+  if (drifting) drawStationCourse(ctx, station, sx, sy, scale, seconds);
   ctx.strokeStyle = '#dcceae'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(sx, sy, r, angle + .26, angle + Math.PI * 2 - .26); ctx.stroke();
   ctx.fillStyle = '#efb770'; ctx.fillRect(sx + Math.cos(angle) * r - 1, sy + Math.sin(angle) * r - 1, 2, 2);

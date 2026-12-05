@@ -29,7 +29,7 @@ function spawns(s) {
   ];
 }
 
-test('quarter-turns preserve positions, velocities and headings, clear of walls and each other', () => {
+test('quarter-turns preserve positions, velocities and headings, visible in the opening chart and clear of each other', () => {
   for (const { level, layout } of campaignMaps) {
     const base = createMission({ level, layout, turn: 0 });
     for (let turn = 0; turn < 4; turn++) {
@@ -46,9 +46,8 @@ test('quarter-turns preserve positions, velocities and headings, clear of walls 
           assert.ok(Math.abs(entity.vx - (before.vx*c - before.vy*s)) < 1e-8);
           assert.ok(Math.abs(entity.vy - (before.vx*s + before.vy*c)) < 1e-8);
         }
-        const edge = CONFIG.boundaryInset + radius;
-        assert.ok(entity.x >= edge && entity.x <= rotated.worldWidth - edge);
-        assert.ok(entity.y >= edge && entity.y <= rotated.worldHeight - edge);
+        assert.ok(entity.x >= radius && entity.x <= rotated.worldWidth - radius);
+        assert.ok(entity.y >= radius && entity.y <= rotated.worldHeight - radius);
         for (const [other, otherRadius] of bodies.slice(i + 1)) {
           assert.ok(Math.hypot(entity.x-other.x, entity.y-other.y) > radius + otherRadius);
         }
@@ -164,13 +163,6 @@ test('only Long Range drifts, bringing the port close to EVA 5 within the oxygen
       assert.ok(Math.abs(station.vx - (base.vx * Math.cos(angle) - base.vy * Math.sin(angle))) < 1e-8);
       assert.ok(Math.abs(station.vy - (base.vx * Math.sin(angle) + base.vy * Math.cos(angle))) < 1e-8);
 
-      // A straight drift stays inside the convex arena if both endpoints clear its walls.
-      const margin = CONFIG.stationRadius + CONFIG.boundaryInset;
-      for (const t of [0, CONFIG.oxygenCapacity]) {
-        const x = station.x + t * station.vx, y = station.y + t * station.vy;
-        assert.ok(x > margin && x < state.worldWidth - margin);
-        assert.ok(y > margin && y < state.worldHeight - margin);
-      }
       const latePickup = 65;
       const suit = state.astronauts[4];
       const aim = portPosition(state, latePickup);
