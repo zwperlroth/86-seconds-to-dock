@@ -42,13 +42,20 @@ export function oxygenSeconds(state) {
   return state.practice ? Infinity : state.oxygen;
 }
 
+export function stationDriftRemaining(state) {
+  return Math.max(0, (state.station.driftUntil ?? Infinity) - state.elapsed);
+}
+
 export function portPosition(state, seconds = 0) {
   const { station } = state;
+  const remaining = stationDriftRemaining(state);
+  const travelTime = Math.min(seconds, remaining);
   const angle = station.angle + seconds * station.angularVelocity;
   const dx = CONFIG.stationRadius * Math.cos(angle);
   const dy = CONFIG.stationRadius * Math.sin(angle);
-  return { x: station.x + seconds * station.vx + dx, y: station.y + seconds * station.vy + dy, angle,
-    vx: station.vx - dy * station.angularVelocity, vy: station.vy + dx * station.angularVelocity };
+  return { x: station.x + travelTime * station.vx + dx, y: station.y + travelTime * station.vy + dy, angle,
+    vx: (seconds < remaining ? station.vx : 0) - dy * station.angularVelocity,
+    vy: (seconds < remaining ? station.vy : 0) + dx * station.angularVelocity };
 }
 
 function endMission(state, reason, result = 'Mission unsuccessful') {
@@ -67,6 +74,7 @@ export function togglePause(state) {
 }
 export function step(state, input, dt) {
   if (state.paused || state.ended) return;
+  const driftTime = Math.min(dt, stationDriftRemaining(state));
   state.elapsed += dt;
   const oldShip = { x: state.x, y: state.y };
   const oldTip = tetherTip(state);
@@ -83,8 +91,9 @@ export function step(state, input, dt) {
   advanceRescue(state, oldShip, oldTip, dt);
   const station = state.station;
   const oldStation = { x: station.x, y: station.y, angle: station.angle };
-  station.x += station.vx * dt;
-  station.y += station.vy * dt;
+  station.x += station.vx * driftTime;
+  station.y += station.vy * driftTime;
+  if (state.elapsed >= station.driftUntil) station.vx = station.vy = 0;
   station.angle += station.angularVelocity * dt;
   if (!state.practice) state.oxygen = Math.max(0, state.oxygen - dt);
   if (state.oxygen < 1e-9) {

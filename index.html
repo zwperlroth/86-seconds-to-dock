@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#131411">
   <title>86 Seconds to Dock</title>
-  <link rel="stylesheet" href="./style.css?v=14">
+  <link rel="stylesheet" href="./style.css?v=17">
 </head>
 <body>
   <main class="manual cover" id="manual" aria-labelledby="manualTitle">
@@ -108,12 +108,12 @@
         <span>Time left</span><strong id="remaining">1:26</strong>
       </div>
     </section>
-    <section id="tutorial" class="tutorial" role="status" aria-label="Tutorial guidance" hidden>
-      <div class="lesson-copy"><strong id="lessonTitle"></strong><p id="lessonText"></p></div>
-      <div id="lessonKeys" class="lesson-keys" aria-hidden="true"></div>
-    </section>
     <div class="scope">
       <canvas id="flight" width="1000" height="600" aria-label="Overhead flight area. Rescue the drifting astronauts and dock at the striped opening."></canvas>
+      <section id="tutorial" class="tutorial" role="status" aria-label="Tutorial guidance" aria-atomic="true" hidden>
+        <div class="lesson-copy"><h2 id="lessonTitle"></h2><p id="lessonText"></p></div>
+        <div id="lessonKeys" class="lesson-keys"></div>
+      </section>
       <div class="overlay" id="overlay" hidden>
         <section class="dialog" role="dialog" aria-labelledby="message">
           <div class="strip"></div><p class="overline" id="report">Flight report</p>
@@ -146,6 +146,6 @@
     </footer>
   </main>
   <script type="module" src="./manual-diagram.js?v=12"></script>
-  <script type="module" src="./game.js?v=16"></script>
+  <script type="module" src="./game.js?v=17"></script>
 </body>
 </html>

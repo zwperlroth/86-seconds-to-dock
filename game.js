@@ -1,9 +1,9 @@
 import {
   CONFIG, acceleration, step, togglePause, fireTether, tetherTip,
   nose, oxygenSeconds, portPosition, crewCount, dockingApproach,
-} from './physics.js?v=16';
+} from './physics.js?v=17';
 import { chooseMission, createMission } from './layouts.js?v=16';
-import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=16';
+import { createPractice, stepPractice, tutorialGuide } from './practice.js?v=17';
 import { createFlightAudio } from './audio.js?v=15';
 import { drawOrbitalPlate, drawCapsule, drawSuit, drawFragment } from './flight-art.js?v=12';
 import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
@@ -11,7 +11,7 @@ import { drawShipImpact, drawSuitImpact } from './impact-art.js?v=12';
 import { LEVELS, PLAYTEST, isUnlocked, loadBest, recordReturn, completedLevels } from './campaign.js?v=16';
 import { renderRoster } from './roster.js?v=16';
 
-import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=16';
+import { INTRO_SECONDS, flightCamera, drawDeepSpace, drawSurveyLabels, drawNavigation } from './camera.js?v=17';
 
 const best = loadBest();
 const canvas = document.querySelector('#flight');
@@ -19,6 +19,8 @@ const ctx = canvas.getContext('2d');
 const hud = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id, el]));
 const seats = [...document.querySelectorAll('.seats i')];
 const input = { up: false, left: false, right: false };
+const heldKeys = new Set();
+const keyLabels = { ArrowUp: '↑', ArrowLeft: '←', ArrowRight: '→', Space: 'Space' };
 const keys = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right' };
 const tau = 2 * Math.PI;
 // The manual owns no simulation or clock. A selection is kept separately from
@@ -37,6 +39,7 @@ hud.speedNotch.textContent = 'Safe ' + CONFIG.dockSpeed;
 hud.speedNotch.setAttribute('aria-label', CONFIG.dockSpeed + ' u/s relative approach limit');
 
 function clearInput() {
+  heldKeys.clear();
   input.up = input.left = input.right = false;
   accumulator = 0;
   previousTime = null;
@@ -50,15 +53,15 @@ function startFlightMusic() {
 function finishSurvey() {
   surveyTime = INTRO_SECONDS;
   previousTime = null;
-  startFlightMusic();
+  if (!state.practice) startFlightMusic();
 }
 function begin(next) {
   clearInput();
   state = next;
   endedAt = null;
   const practice = Boolean(state.practice);
-  surveyTime = practice ? INTRO_SECONDS : 0;
-  if (surveyTime < INTRO_SECONDS) {
+  surveyTime = 0;
+  if (!practice) {
     sound.stop();
     sound.enable();
   } else startFlightMusic();
@@ -153,19 +156,22 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyP' && !event.repeat) return pause();
   if (state.paused || state.ended || event.target instanceof HTMLButtonElement) return;
   if (surveyTime < INTRO_SECONDS) {
-    if (event.code === 'Enter' && !event.repeat) finishSurvey();
-    if (event.code === 'Enter' || event.key in keys || event.code === 'Space') event.preventDefault();
-    return;
+    const flightKey = event.key in keys || event.code === 'Space';
+    if (event.code === 'Enter' || flightKey) event.preventDefault();
+    if (event.repeat || (event.code !== 'Enter' && !(state.practice && flightKey))) return;
+    finishSurvey();
   }
   if (event.key in keys || event.code === 'Space') {
     event.preventDefault();
     if (event.repeat) return;
+    heldKeys.add(keyLabels[event.code]);
     if (sound.outputState() === 'blocked') sound.enable();
     if (event.code === 'Space') fireTether(state);
     if (event.key in keys) input[keys[event.key]] = true;
   }
 });
 window.addEventListener('keyup', event => {
+  heldKeys.delete(keyLabels[event.code]);
   if (event.key in keys) input[keys[event.key]] = false;
   if (event.key === 'ArrowUp') {
     burnTicks = 0;
@@ -194,45 +200,6 @@ function updateVelocity(x, y) {
   hud.speedFill.style.transform = `scaleX(${speed / (speed + CONFIG.dockSpeed)})`;
 }
 
-// Paint fixed artwork once. The canvas transform preserves world coordinates on Retina screens.
-function buildSky() {
-  const layer = document.createElement('canvas');
-  layer.width = CONFIG.width * 2;
-  layer.height = CONFIG.height * 2;
-  const g = layer.getContext('2d');
-  g.scale(2, 2);
-  const wash = g.createRadialGradient(480, 270, 20, 500, 300, 590);
-  wash.addColorStop(0, '#202122'); wash.addColorStop(.65, '#151618'); wash.addColorStop(1, '#0d0e10');
-  g.fillStyle = wash; g.fillRect(0, 0, CONFIG.width, CONFIG.height);
-  let seed = 86;
-  function random() {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  for (let i = 0; i < 440; i++) {
-    const x = random() * CONFIG.width, y = random() * CONFIG.height;
-    const size = .35 + random() ** 3 * 1.1;
-    g.fillStyle = `rgba(246,225,191,${.18 + random() * .72})`;
-    g.fillRect(x, y, size, size);
-    if (i % 67 === 0) { g.fillRect(x-1.5,y,4,.65); g.fillRect(x,y-1.5,.65,4); }
-  }
-  const inset = CONFIG.boundaryInset;
-  const w = CONFIG.width - inset * 2, h = CONFIG.height - inset * 2;
-  g.strokeStyle = '#ac9e82'; g.lineWidth = 1; g.strokeRect(inset, inset, w, h);
-  g.fillStyle = '#a49477';
-  for (let n = 0; n <= w; n += 10) {
-    const length = n % 50 === 0 ? 5 : 2;
-    g.fillRect(inset+n,inset-length, .7,length);
-    g.fillRect(inset+n,inset+h, .7,length);
-  }
-  for (let n = 0; n <= h; n += 10) {
-    const length = n % 50 === 0 ? 5 : 2;
-    g.fillRect(inset-length,inset+n,length,.7);
-    g.fillRect(inset+w,inset+n,length,.7);
-  }
-  return layer;
-}
-const sky = buildSky();
 const stationArt = document.createElement('canvas');
 stationArt.width = stationArt.height = 960;
 const plate = stationArt.getContext('2d');
@@ -343,14 +310,12 @@ function paint(aftermathSeconds) {
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   ctx.setTransform(width / CONFIG.width,0,0,height / CONFIG.height,0,0);
   const scene = surveyScene();
-  const camera = state.practice ? null : flightCamera(scene, surveyTime);
+  const camera = flightCamera(scene, surveyTime);
   ctx.save();
-  if (camera) {
-    drawDeepSpace(ctx, scene, camera);
-    ctx.translate(CONFIG.width / 2, CONFIG.height / 2);
-    ctx.scale(camera.zoom, camera.zoom);
-    ctx.translate(-camera.x, -camera.y);
-  } else ctx.drawImage(sky,0,0,CONFIG.width,CONFIG.height);
+  drawDeepSpace(ctx, scene, camera);
+  ctx.translate(CONFIG.width / 2, CONFIG.height / 2);
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x, -camera.y);
   drawStation(scene);
   state.debris.forEach(drawDebris);
   if (!state.wreck) predict(state, '#decfae');
@@ -360,7 +325,7 @@ function paint(aftermathSeconds) {
     ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
     marker(to.x,to.y,2,'#f5c583');
   }
-  const orienting = ['thrust', 'coast'].includes(state.practice?.stage) && !state.ended;
+  const orienting = surveyTime >= INTRO_SECONDS && ['thrust', 'coast'].includes(state.practice?.stage) && !state.ended;
   state.astronauts.forEach((person, index) => {
     if (person.status === 'boarded') return;
     if (person.status === 'free') predict(person, '#d59e61');
@@ -390,10 +355,8 @@ function paint(aftermathSeconds) {
     label('YOU',state.x-10,state.y+25);
   }
   ctx.restore();
-  if (camera) {
-    if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, scene, camera, INTRO_SECONDS - surveyTime);
-    else drawNavigation(ctx, state, camera);
-  }
+  if (surveyTime < INTRO_SECONDS) drawSurveyLabels(ctx, scene, camera, INTRO_SECONDS - surveyTime);
+  else drawNavigation(ctx, state, camera);
 }
 function showApproach(count) {
   const approach = dockingApproach(state);
@@ -452,8 +415,9 @@ function readouts(reportReady) {
   hud.status.textContent = state.ended ? 'Run ended' : state.paused ? 'Paused' : state.practice ? 'Tutorial' : surveyTime < INTRO_SECONDS ? 'Survey' : 'In flight';
   showApproach(count);
   const notice = flightNotice();
-  if (state.practice && (!state.ended || reportReady)) {
-    const guide = tutorialGuide(state);
+  hud.tutorial.hidden = !state.practice || state.paused || state.ended;
+  if (!hud.tutorial.hidden) {
+    const guide = tutorialGuide(state, surveyTime < INTRO_SECONDS);
     if (hud.lessonTitle.textContent !== guide.title) {
       hud.lessonTitle.textContent = guide.title;
       hud.lessonText.textContent = guide.text;
@@ -465,6 +429,9 @@ function readouts(reportReady) {
         return pair;
       }));
     }
+    for (const cap of hud.lessonKeys.querySelectorAll('kbd')) {
+      cap.classList.toggle('is-down', heldKeys.has(cap.textContent));
+    }
   }
   if (hud.notice.textContent !== notice) hud.notice.textContent = notice;
   const showPanel = state.paused || reportReady;
@@ -474,6 +441,7 @@ function readouts(reportReady) {
   hud.report.textContent = state.ended ? (state.practice ? 'Tutorial report' : 'Mission report') : 'Flight hold';
   hud.message.textContent = state.ended ? state.result : 'Flight paused';
   hud.detail.textContent = state.ended ? state.reason : 'Press P to resume.';
+  if (state.practice?.stage === 'complete') hud.detail.textContent = tutorialGuide(state).text;
   hud.results.hidden = !state.ended;
   hud.resume.hidden = state.ended;
   const returned = state.returned || 0;

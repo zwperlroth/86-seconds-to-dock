@@ -1,5 +1,5 @@
 // Camera and charts use logical screen pixels; only the flight physics uses world units.
-import { CONFIG } from './physics.js?v=16';
+import { CONFIG, stationDriftRemaining } from './physics.js?v=17';
 
 const W = CONFIG.width, H = CONFIG.height;
 const TRACK_ZOOM = 1.5;
@@ -137,11 +137,11 @@ export function drawSurveyLabels(ctx, state, camera, prelaunchSeconds = 0) {
   }
   const station = state.station;
   if (station.vx || station.vy) {
-    const seconds = state.oxygen + prelaunchSeconds;
+    const seconds = (state.practice ? stationDriftRemaining(state) : state.oxygen) + prelaunchSeconds;
     drawStationCourse(ctx, station, W / 2 + (station.x - camera.x) * camera.zoom,
       H / 2 + (station.y - camera.y) * camera.zoom, camera.zoom, seconds);
     identify({x: station.x + station.vx * seconds, y: station.y + station.vy * seconds},
-      'STATION AT 0:00', '#8dd2c3', 3);
+      state.practice ? 'DRIFT END' : 'STATION AT 0:00', '#8dd2c3', 3);
   }
   identify(state.station, 'STATION', '#f2dfb9', CONFIG.stationRadius * camera.zoom);
   identify(state, 'YOUR VESSEL', '#f2dfb9', 5);
@@ -176,7 +176,7 @@ export function drawNavigation(ctx, state, camera) {
 
   const station = state.station, angle = station.angle;
   const sx = x(station.x), sy = y(station.y), r = CONFIG.stationRadius * scale;
-  if (drifting) drawStationCourse(ctx, station, sx, sy, scale, state.oxygen);
+  if (drifting) drawStationCourse(ctx, station, sx, sy, scale, state.practice ? stationDriftRemaining(state) : state.oxygen);
   ctx.strokeStyle = '#dcceae'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(sx, sy, r, angle + .26, angle + Math.PI * 2 - .26); ctx.stroke();
   ctx.fillStyle = '#efb770'; ctx.fillRect(sx + Math.cos(angle) * r - 1, sy + Math.sin(angle) * r - 1, 2, 2);
@@ -194,7 +194,7 @@ export function drawNavigation(ctx, state, camera) {
   ctx.fillStyle = '#ff9f54'; ctx.fillText('● EVA', left + 62, top + h + 10);
   ctx.fillStyle = '#dcceae'; ctx.fillText('○ PORT', left + 119, top + h + 10);
   if (drifting) {
-    ctx.fillStyle = '#8dd2c3'; ctx.fillText('⇢ STATION AT 0:00', left + 2, top + h + 24);
+    ctx.fillStyle = '#8dd2c3'; ctx.fillText(state.practice ? '⇢ DRIFT END' : '⇢ STATION AT 0:00', left + 2, top + h + 24);
   }
   ctx.restore();
 }

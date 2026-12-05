@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, crewCount, fireTether, oxygenSeconds, togglePause } from './physics.js';
+import { CONFIG, crewCount, fireTether, oxygenSeconds, portPosition, togglePause } from './physics.js';
 import { createPractice, stepPractice, tutorialGuide } from './practice.js';
 
 function fly(s, seconds, input = {}) {
@@ -12,7 +12,7 @@ function fly(s, seconds, input = {}) {
 function flyThroughBrake(s) {
   fly(s, 0.2, { up: true });
   assert.equal(s.practice.stage, 'coast');
-  fly(s, 0.2);
+  fly(s, 1.25);
   assert.equal(s.practice.stage, 'brake');
   fly(s, 1, { left: true });
   assert.equal(s.practice.stage, 'brake', 'Turning without thrust does not brake');
@@ -26,18 +26,24 @@ test('a pilot flies every practice step with the normal flight, rescue, and dock
   assert.equal(s.debris.length, 0);
   assert.ok(Math.hypot(s.x - s.astronauts[0].x, s.y - s.astronauts[0].y) >
     CONFIG.noseOffset + CONFIG.tetherRange + CONFIG.astronautRadius);
+  assert.match(tutorialGuide(s, true).title, /Survey/);
+  assert.match(tutorialGuide(s).text, /centered/);
   fly(s, 0.25);
   assert.equal(s.practice.stage, 'thrust');
   flyThroughBrake(s);
-  fly(s, 0.28, { up: true }); // Coast toward the suit, then into the rotating opening.
+  fly(s, 34 * CONFIG.fixedStep, { up: true });
   fly(s, 7);
   fireTether(s);
   assert.equal(s.practice.stage, 'latch', 'Firing alone has not caught anyone');
   fly(s, 0.6);
   assert.equal(s.astronauts[0].status, 'reeling');
   assert.equal(s.practice.stage, 'dock');
-  fly(s, 4);
+  for (let tick = 0; tick < 500 && s.tether.phase === 'reeling'; tick++) fly(s, CONFIG.fixedStep);
   assert.equal(crewCount(s), 1);
+  assert.match(tutorialGuide(s).title, /Intercept the station/);
+  fly(s, 3);
+  assert.match(tutorialGuide(s).title, /Dock nose-first/);
+  assert.match(tutorialGuide(s).text, /three-second ring/);
   fly(s, 14);
   assert.equal(s.result, 'Tutorial complete', s.reason || s.notice);
   assert.equal(s.practice.stage, 'complete');
@@ -92,10 +98,21 @@ test('practice pause freezes a mid-shot including port, astronaut, fuel, and les
   assert.deepEqual(createPractice(), first);
 });
 
-test('practice remains untimed while the station and astronaut continue drifting', () => {
+test('the untimed tutorial keeps its station inside the map and predicts its final drift correctly', () => {
   const s = createPractice();
   const first = structuredClone(s);
-  fly(s, 100);
+  fly(s, 1);
+  assert.ok(s.station.x > first.station.x);
+  fly(s, 97);
+  const prediction = portPosition(s, 3);
+  fly(s, 3);
+  const actual = portPosition(s);
+  assert.ok(Math.hypot(prediction.x - actual.x, prediction.y - actual.y) < 1e-7);
+  assert.equal(s.station.vx, 0);
+  const restingX = s.station.x;
+  fly(s, 120);
+  assert.equal(s.station.x, restingX);
+  assert.ok(s.station.x + CONFIG.stationRadius < s.worldWidth - CONFIG.boundaryInset);
   assert.ok(!s.ended);
   assert.notEqual(s.station.angle, first.station.angle);
   assert.notEqual(s.astronauts[0].x, first.astronauts[0].x);
@@ -117,5 +134,5 @@ test('interception guidance teaches approach, relative speed, aim, reeling and d
   fly(s, 0.6);
   assert.match(tutorialGuide(s).text, /reels in/);
   fly(s, 4);
-  assert.match(tutorialGuide(s).title, /Dock nose-first/);
+  assert.match(tutorialGuide(s).title, /Intercept the station/);
 });
