@@ -10,8 +10,8 @@ function clock() {
     currentTime: 0, state: 'running', destination: {},
     createGain: () => ({ connect() {}, gain: { setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} } }),
     createBuffer(channels, length, rate) {
-      const data = new Float32Array(length);
-      return { duration: length / rate, getChannelData: () => data };
+      const data = Array.from({length: channels}, () => new Float32Array(length));
+      return { sampleRate: rate, numberOfChannels: channels, duration: length / rate, getChannelData: ch => data[ch] };
     },
     createBufferSource() {
       const source = {
@@ -228,10 +228,18 @@ test('the five flight scores have distinct phrases, build toward timeout, and re
     assert.equal(song.loopStart, 80);
     const pcm = song.buffer.getChannelData(0);
     assert.ok(pcm.every(sample => Number.isFinite(sample) && Math.abs(sample) < .58));
-    const opening = pcm.slice(0, 16000 * 10);
-    assert.ok(energy(pcm.subarray(16000 * 75, 16000 * 85)) > 1.4 * energy(opening));
+    const rate = song.buffer.sampleRate;
+    const opening = pcm.slice(0, rate * 10);
+    assert.ok(energy(pcm.subarray(rate * 75, rate * 85)) > 1.4 * energy(opening));
+    if (level > 1) {
+      assert.equal(song.buffer.numberOfChannels, 2);
+      const right = song.buffer.getChannelData(1);
+      assert.ok(right.every(v => Number.isFinite(v) && Math.abs(v) < .58));
+      assert.ok(opening.some((v, i) => Math.abs(v - right[i]) > .005));
+      assert.equal(pcm.at(-1), pcm[rate * 80 - 1], 'clean splice into the last four bars');
+    }
     for (const other of openings) {
-      const difference = opening.reduce((sum, v, i) => sum + (v - other[i]) ** 2, 0) / opening.length;
+      const difference = opening.reduce((sum, v, i) => sum + (v - other[Math.floor(i * other.length / opening.length)]) ** 2, 0) / opening.length;
       assert.ok(difference > .001, 'each opening has audibly different material');
     }
     openings.push(opening);
@@ -240,7 +248,12 @@ test('the five flight scores have distinct phrases, build toward timeout, and re
     assert.equal(live()[0].buffer, song.buffer);
     assert.equal(live()[0].offset, elapsed);
     audio.finish(true);
-    assert.equal(live()[0].buffer.duration, 4.5);
+    const end = live()[0].buffer;
+    assert.equal(end.duration, 4.5);
+    assert.equal(end.numberOfChannels, song.buffer.numberOfChannels);
+    const chord = end.getChannelData(0);
+    assert.ok(energy(chord.subarray(end.sampleRate, 2 * end.sampleRate)) >
+      8 * energy(chord.subarray(3.5 * end.sampleRate)));
     audio.begin(true, undefined, level);
     assert.equal(live()[0].offset, 0);
     assert.equal(live()[0].buffer, song.buffer);

@@ -1,3 +1,7 @@
+import { renderArrangement, renderCadence } from './music/ensemble.js?v=19';
+import { rescuePair, theCrossing } from './music/pair-crossing.js?v=19';
+import { brokenOrbit, longRange } from './music/orbit-range.js?v=19';
+
 // Original four-phrase score in 4/4. Each row is one bar: bass, chord, then a
 // melody on eight swung eighth notes. A dash (0) gives the phrase room to breathe.
 const BARS = [
@@ -177,139 +181,7 @@ function score(ctx, bars = SCORE_BARS) {
   });
 }
 
-// The four campaign arrangements share the flight clock. Each writes one bar
-// in its own meter and orchestration, leaving the timeout cadence in the same key.
-function relay(out, start, bar, noise) {
-  // Two radios trading a question and answer, over F, C, D minor and B-flat.
-  const phrase = bar % 4;
-  const bass = [41, 36, 38, 34][phrase];
-  const call = [[72, 76, 77], [71, 67, 64], [69, 72, 74], [70, 74, 77]][phrase];
-  const reply = [[69, 67], [67, 72], [65, 69], [65, 62]][phrase];
-  note(out, start, 2.7 * BEAT, bass, .084, .18);
-  for (const [i, beat] of [0, .75, 1.25].entries()) {
-    note(out, start + beat * BEAT, .54 * BEAT, call[i], .070, .28);
-  }
-  for (const [i, beat] of [2, 3.25].entries()) {
-    brass(out, start + beat * BEAT, .65, reply[i] - (bar % 8 < 4 ? 12 : 0), .050);
-  }
-  if (bar >= 8) {
-    for (const beat of [.5, 1.5, 2.5, 3.5]) {
-      note(out, start + beat * BEAT, .3 * BEAT, bass + 19, .065, .43);
-    }
-  }
-  if (bar >= 16) {
-    for (const beat of [0, 2]) drum(out, start + beat * BEAT, .13);
-    snare(out, start + 3 * BEAT, .10, noise);
-    brass(out, start + .75 * BEAT, 1.25, call[1] - 12, .055);
-  }
-  if (bar >= 26) {
-    for (let n = 0; n < 16; n++) {
-      note(out, start + n * BEAT / 4, .19 * BEAT, call[n % 3] - 12, .058, .46);
-    }
-    brass(out, start + 2 * BEAT, 1.75, reply[0] + 12, .072);
-  }
-}
-
-function crossing(out, start, bar, noise) {
-  // Short, syncopated bass strokes against clipped offbeat metal keys.
-  const bass = [33, 34, 38, 31, 33, 36, 34, 37][bar % 8];
-  const hook = [[76, 70, 69], [77, 74, 70], [77, 76, 74], [74, 70, 67]][bar % 4];
-  for (const [i, beat] of [0, 1.5, 3].entries()) {
-    note(out, start + beat * BEAT, .47 * BEAT, bass + (i === 1 ? 12 : 0), .105, .68);
-    drum(out, start + beat * BEAT, .09);
-  }
-  for (const [i, beat] of [.5, 2.25, 3.5].entries()) {
-    note(out, start + beat * BEAT, .35 * BEAT, hook[i], .084, .68);
-  }
-  if (bar >= 8) {
-    snare(out, start + BEAT, .095, noise);
-    snare(out, start + 2.75 * BEAT, .08, noise);
-  }
-  if (bar >= 16) {
-    brass(out, start + .5 * BEAT, 1.6, hook[0] - 12, .073);
-    brass(out, start + 2.25 * BEAT, 1.15, hook[1] - 12, .073);
-  }
-  if (bar >= 26) {
-    for (let n = 0; n < 8; n++) {
-      note(out, start + (.25 + n / 2) * BEAT, .19 * BEAT, bass + (n % 2 ? 19 : 12), .09, .52);
-    }
-    for (const beat of [2, 3.25, 3.75]) snare(out, start + beat * BEAT, .11, noise);
-    brass(out, start, 2.75, hook[2], .07);
-  }
-}
-
-function longRange(out, start, bar, noise) {
-  // An ascending call leaves space for its echo, high above the slow-moving bass.
-  const root = [38, 34, 41, 36, 43, 39, 38, 33][bar % 8];
-  const call = [[69, 74], [65, 72], [69, 76], [67, 74],
-    [70, 77], [67, 75], [65, 74], [64, 73]][bar % 8];
-  brass(out, start, 3.4, root, .052);
-  for (const [i, beat] of [.5, 2].entries()) {
-    const at = start + BEAT * beat;
-    note(out, at, BEAT * .82, call[i], .089, .17);
-    note(out, at + .5 * BEAT, .52 * BEAT, call[i], .033, .10);
-  }
-  if (bar >= 8) {
-    for (const beat of [0, 1.75, 2.5]) {
-      note(out, start + beat * BEAT, .48 * BEAT, root + 12, .085, .41);
-    }
-  }
-  if (bar >= 16) {
-    brass(out, start + BEAT, 2.7, call[0] - 12, .072);
-    for (const beat of [0, 2]) drum(out, start + beat * BEAT, .13);
-    snare(out, start + 3 * BEAT, .105, noise);
-  }
-  if (bar >= 26) {
-    for (let beat = 0; beat < 4; beat++) {
-      for (const offset of [0, .5, .75]) {
-        const at = start + (beat + offset) * BEAT;
-        note(out, at, .20 * BEAT, root + (offset ? 19 : 12), .074, .47);
-      }
-    }
-    brass(out, start + 2 * BEAT, 1.86, call[1], .086);
-    for (const beat of [1.75, 3.5, 3.75]) snare(out, start + beat * BEAT, .08, noise);
-  }
-}
-
-function orbit(out, start, bar, noise) {
-  // A low pedal and long horn calls, with an uneven five-plus-three pulse.
-  const bass = [38, 38, 39, 34, 43, 38, 34, 33][bar % 8];
-  const horns = [[57, 62], [60, 57], [58, 63], [65, 62],
-    [62, 67], [65, 64], [65, 62], [61, 64]][bar % 8];
-  for (const beat of [0, 2.5]) {
-    drum(out, start + beat * BEAT, .145);
-    note(out, start + beat * BEAT, 1.25 * BEAT, bass, .10, .38);
-  }
-  brass(out, start, 2.15, horns[0], .075);
-  brass(out, start + 2.5 * BEAT, 1.28, horns[1], .077);
-  if (bar >= 8) {
-    for (const beat of [.5, 1, 1.5, 2, 3, 3.5]) {
-      note(out, start + beat * BEAT, .27 * BEAT, bass + 12, .08, .65);
-    }
-  }
-  if (bar >= 16) {
-    brass(out, start, 2.15, horns[0] + 12, .068);
-    brass(out, start + 2.5 * BEAT, 1.28, horns[1] + 12, .067);
-    for (const beat of [1.5, 3.5]) snare(out, start + beat * BEAT, .10, noise);
-  }
-  if (bar >= 26) {
-    for (let n = 0; n < 16; n++) {
-      const pitch = n < 10 ? horns[0] : horns[1];
-      note(out, start + n * BEAT / 4, .18 * BEAT, pitch + (n % 2 ? 12 : 7), .064, .44);
-    }
-    for (const beat of [1, 2, 3]) drum(out, start + beat * BEAT, .135);
-    snare(out, start + 3.75 * BEAT, .13, noise);
-  }
-}
-
-const campaignBars = { 2: relay, 3: crossing, 4: orbit, 5: longRange };
-
-function campaignScore(ctx, level) {
-  return samples(ctx, SCORE_BARS * BAR, out => {
-    const noise = noiseGenerator();
-    for (let bar = 0; bar < SCORE_BARS; bar++) campaignBars[level](out, bar * BAR, bar, noise);
-  });
-}
+const arrangements = { 2: rescuePair, 3: theCrossing, 4: brokenOrbit, 5: longRange };
 
 function noiseGenerator() {
   let seed = 86;
@@ -418,8 +290,10 @@ export function createFlightAudio(makeContext = () => {
     const isButton = name === 'button';
     if (ctx?.state !== 'running' || (!isButton && (!active || paused))) return null;
     if (!buffers.has(name)) {
-      const buffer = name === 'score' && musicLevel !== 1
-        ? campaignScore(ctx, musicLevel) : recipes[name](ctx);
+      let buffer;
+      if (musicLevel > 1 && name === 'score') buffer = renderArrangement(ctx, arrangements[musicLevel]);
+      else if (musicLevel > 1 && name === 'timeout') buffer = renderCadence(ctx, musicLevel);
+      else buffer = recipes[name](ctx);
       buffers.set(name, buffer);
     }
     const source = ctx.createBufferSource();
@@ -495,7 +369,8 @@ export function createFlightAudio(makeContext = () => {
       clearVoices();
       if (musicLevel !== level) {
         buffers.delete('score');
-        musicLevel = Object.hasOwn(campaignBars, level) ? level : 1;
+        buffers.delete('timeout');
+        musicLevel = Object.hasOwn(arrangements, level) ? level : 1;
       }
       active = true;
       timed = isTimed;
