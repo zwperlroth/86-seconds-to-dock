@@ -8,7 +8,7 @@ function clock() {
   const sources = [];
   const ctx = {
     currentTime: 0, state: 'running', destination: {},
-    createGain: () => ({ connect() {}, gain: { setTargetAtTime() {} } }),
+    createGain: () => ({ connect() {}, gain: { setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} } }),
     createBuffer(channels, length, rate) {
       const data = new Float32Array(length);
       return { duration: length / rate, getChannelData: () => data };
@@ -26,26 +26,65 @@ function clock() {
   return { ctx, sources, live: () => sources.filter(source => !source.stopped) };
 }
 
-test('title uses no audio device and practice produces only the requested effects', () => {
+test('tutorial loops the opening four bars, resumes in phase and keeps flight effects', () => {
   const { ctx, live } = clock();
   let opens = 0;
   const audio = createFlightAudio(() => { opens++; return ctx; });
-  audio.setMuted(true); audio.warning(); audio.engine(true); audio.board();
+  audio.warning(); audio.engine(true); audio.board();
   assert.equal(opens, 0);
   audio.begin(false);
   audio.warning();
-  assert.equal(live().length, 0);
-  audio.engine(true); audio.engine(true);
+  const [loop] = live();
   assert.equal(live().length, 1);
-  assert.ok(live()[0].loop);
-  audio.engine(false);
-  assert.equal(live().length, 0);
-  audio.latch(); audio.board();
+  assert.ok(loop.loop);
+  assert.equal(loop.buffer.duration, 10);
+  audio.engine(true); audio.engine(true);
   assert.equal(live().length, 2);
-  assert.notDeepEqual(live()[0].buffer, live()[1].buffer);
+  audio.engine(false);
+  audio.latch(); audio.board();
+  assert.equal(live().length, 3);
+  ctx.currentTime = 24.75;
   audio.setPaused(true); audio.latch();
   assert.equal(live().length, 0);
+  ctx.currentTime += 9;
   audio.setPaused(false);
+  assert.equal(live().length, 1);
+  assert.equal(live()[0].offset, 4.75);
+  audio.begin(true);
+  assert.equal(live().length, 1);
+  const intro = loop.buffer.getChannelData(0);
+  const mission = live()[0].buffer.getChannelData(0);
+  // The loop gives the last pickup a short release at the seam.
+  assert.deepEqual(intro.subarray(0, -4000), mission.subarray(0, intro.length - 4000));
+  assert.equal(intro.at(-1), 0);
+});
+
+test('oxygen depletion resolves once, rings through results and clears on retry or exit', () => {
+  const { ctx, live } = clock();
+  const audio = createFlightAudio(() => ctx);
+  audio.begin(true);
+  audio.engine(true);
+  audio.finish(true);
+  audio.finish(true); audio.enable(); audio.engine(true); audio.warning();
+  assert.equal(live().length, 1);
+  const [ending] = live();
+  assert.equal(ending.loop, false);
+  const pcm = ending.buffer.getChannelData(0);
+  const sr = pcm.length / ending.buffer.duration;
+  const peak = (start, end) => pcm.subarray(start * sr, end * sr)
+    .reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+  assert.ok(peak(0, 1) > .1);
+  assert.ok(peak(1.25, 2) > .1, 'final chord sounds over the results');
+  assert.ok(peak(3, 4) < peak(1.25, 2) / 4);
+  assert.equal(pcm.at(-1), 0);
+  audio.begin(true);
+  assert.ok(ending.stopped);
+  assert.equal(live().length, 1);
+  audio.finish(false);
+  assert.equal(live().length, 0);
+  audio.begin(false); audio.finish(false);
+  assert.equal(live().length, 0);
+  audio.begin(true); audio.finish(true); audio.stop();
   assert.equal(live().length, 0);
 });
 
@@ -156,15 +195,15 @@ test('switch clicks work on the title, during a pause and after results, and res
   await audio.buttonClick();
   audio.stop();
   await audio.buttonClick();
-  assert.deepEqual(sources.map(source => source.buffer), Array(3).fill(click.buffer));
+  assert.deepEqual(sources.filter(source => !source.loop).map(source => source.buffer), Array(3).fill(click.buffer));
 
   audio.setMuted(true);
   await audio.buttonClick(true); // The switch itself confirms turning sound off.
   await audio.buttonClick();
-  assert.equal(sources.length, 4);
+  assert.equal(sources.length, 5);
   audio.setMuted(false);
   await audio.buttonClick(true);
-  assert.equal(sources.length, 5);
+  assert.equal(sources.length, 6);
 });
 
 test('the first manual click can unlock audio without starting the score', async () => {

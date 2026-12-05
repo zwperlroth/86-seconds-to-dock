@@ -22,6 +22,7 @@ const RATE = 16000;
 const BEAT = 60 / 96;
 const BAR = 4 * BEAT;
 const SCORE_BARS = 36;
+const TUTORIAL_BARS = 4;
 const CODA_START = 32 * BAR;
 const TAU = 2 * Math.PI;
 // Leave headroom for simultaneous music, motor and rescue cues.
@@ -130,10 +131,10 @@ function chaseBar(out, bar, noise) {
   }
 }
 
-function score(ctx) {
-  return samples(ctx, SCORE_BARS * BAR, out => {
+function score(ctx, bars = SCORE_BARS) {
+  return samples(ctx, bars * BAR, out => {
     const noise = noiseGenerator();
-    for (let bar = 0; bar < SCORE_BARS; bar++) {
+    for (let bar = 0; bar < bars; bar++) {
       if (bar >= 20) {
         chaseBar(out, bar, noise);
         continue;
@@ -198,6 +199,31 @@ function engine(ctx) {
 }
 const recipes = {
   score, engine,
+  tutorial: ctx => score(ctx, TUTORIAL_BARS),
+  timeout(ctx) {
+    // Answer the chase in G minor with a falling brass call, then A7(b9) to D minor.
+    return samples(ctx, 4.5, out => {
+      for (const [beat, pitch, length] of [[0, 79, .45], [.5, 77, .45], [1, 73, .88]]) {
+        brass(out, beat * BEAT, length, pitch, .094);
+        brass(out, beat * BEAT, length, pitch - 12, .065);
+      }
+      drum(out, 0, .15);
+      note(out, 0, BEAT, 43, .11, .36);
+      for (const pitch of [33, 55, 58, 64]) {
+        note(out, BEAT, .94 * BEAT, pitch, .064, .28);
+      }
+      const landing = 2 * BEAT;
+      drum(out, landing, .18);
+      for (const pitch of [38, 45, 53, 57, 62, 74]) {
+        brass(out, landing, 4.8, pitch, pitch === 38 ? .11 : .055);
+      }
+      // Let the final chord ring across the report transition and decay to silence.
+      const first = Math.round(landing * RATE);
+      for (let i = first; i < out.length; i++) {
+        out[i] *= Math.exp(-1.5 * (i - first) / RATE);
+      }
+    });
+  },
   button(ctx) {
     const noise = noiseGenerator();
     return samples(ctx, .055, out => {
@@ -236,7 +262,7 @@ export function createFlightAudio(makeContext = () => {
   const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
   return Context ? new Context() : null;
 }) {
-  let ctx, master;
+  let ctx, master, scoreGain;
   let active = false, timed = false, paused = false, muted = false;
   let music = null, motor = null, musicOffset = 0, musicStart = 0;
   let missionClock;
@@ -263,7 +289,8 @@ export function createFlightAudio(makeContext = () => {
     source.loop = loop;
     if (name === 'score') source.loopStart = CODA_START;
     // A switch click can finish across a screen change or confirm muting the flight mix.
-    source.connect(isButton ? ctx.destination : master);
+    const isScore = name === 'score' || name === 'tutorial';
+    source.connect(isButton ? ctx.destination : isScore ? scoreGain : master);
     if (!isButton) voices.add(source);
     source.onended = () => {
       source.disconnect();
@@ -274,15 +301,18 @@ export function createFlightAudio(makeContext = () => {
   }
   function startScore() {
     if (missionClock) musicOffset = missionClock();
-    const duration = SCORE_BARS * BAR;
-    if (musicOffset >= duration) {
+    const duration = (timed ? SCORE_BARS : TUTORIAL_BARS) * BAR;
+    if (!timed) musicOffset %= duration;
+    else if (musicOffset >= duration) {
       musicOffset = CODA_START + (musicOffset - CODA_START) % (duration - CODA_START);
     }
-    music = play('score', true, musicOffset);
+    scoreGain.gain.cancelScheduledValues(ctx.currentTime);
+    scoreGain.gain.setValueAtTime(1, ctx.currentTime);
+    music = play(timed ? 'score' : 'tutorial', true, musicOffset);
     if (music) musicStart = ctx.currentTime;
   }
   function syncOutput() {
-    if (active && !paused && timed && !music && ctx?.state === 'running') startScore();
+    if (active && !paused && !music && ctx?.state === 'running') startScore();
   }
   function enable() {
     try {
@@ -293,6 +323,9 @@ export function createFlightAudio(makeContext = () => {
         master = ctx.createGain();
         master.gain.value = muted ? 0 : OUTPUT_GAIN;
         master.connect(ctx.destination);
+        scoreGain = ctx.createGain();
+        scoreGain.connect(master);
+        buffers.clear();
         ctx.onstatechange = syncOutput;
       }
       if (ctx.state === 'running') syncOutput();
@@ -338,6 +371,26 @@ export function createFlightAudio(makeContext = () => {
       } else {
         enable();
       }
+    },
+    finish(outOfOxygen) {
+      if (!active) return;
+      if (outOfOxygen && timed && ctx?.state === 'running') {
+        // Fade the chase under the first brass note. Keep the ending on the
+        // master bus so mute, retry and returning to the manual still apply.
+        for (const voice of voices) {
+          if (voice !== music) silence(voice);
+        }
+        if (music) {
+          scoreGain.gain.setValueAtTime(1, ctx.currentTime);
+          scoreGain.gain.linearRampToValueAtTime(0, ctx.currentTime + .08);
+          music.stop(ctx.currentTime + .08);
+        }
+        play('timeout');
+      } else {
+        clearVoices();
+      }
+      active = false;
+      music = motor = missionClock = null;
     },
     stop() {
       active = false;
