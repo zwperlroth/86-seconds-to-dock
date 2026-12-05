@@ -29,6 +29,7 @@ let state = null;
 let selection = null;
 const reportDelayMs = 1000;
 let surveyTime = INTRO_SECONDS;
+let skippedSurveySeconds = 0;
 let endedAt = null;
 let previousTime = null;
 let accumulator = 0;
@@ -46,14 +47,10 @@ function clearInput() {
   burnTicks = 0;
   sound.engine(false);
 }
-function startFlightMusic() {
-  const flight = state;
-  sound.begin(!flight.practice, () => flight.elapsed, flight.level);
-}
 function finishSurvey() {
+  skippedSurveySeconds = INTRO_SECONDS - surveyTime;
   surveyTime = INTRO_SECONDS;
   previousTime = null;
-  if (!state.practice) startFlightMusic();
 }
 function begin(next) {
   clearInput();
@@ -61,10 +58,9 @@ function begin(next) {
   endedAt = null;
   const practice = Boolean(state.practice);
   surveyTime = 0;
-  if (!practice) {
-    sound.stop();
-    sound.enable();
-  } else startFlightMusic();
+  skippedSurveySeconds = 0;
+  // A camera skip advances the view. Playback counts only the survey time actually flown.
+  sound.begin(!practice, () => surveyTime - skippedSurveySeconds + next.elapsed, next.level);
   canvas.setAttribute('aria-label', practice
     ? 'Flight tutorial. Your ivory ship starts on the right, with the orange astronaut to its left. Rescue the astronaut and dock at the striped opening.'
     : 'Timed rescue mission. Return at least ' + state.quota + ' of ' + state.astronauts.length + ' astronauts to the striped port.');
@@ -159,6 +155,7 @@ window.addEventListener('keydown', event => {
     const flightKey = event.key in keys || event.code === 'Space';
     if (event.code === 'Enter' || flightKey) event.preventDefault();
     if (event.repeat || (event.code !== 'Enter' && !(state.practice && flightKey))) return;
+    if (event.code === 'Enter' && sound.outputState() === 'blocked') sound.enable();
     finishSurvey();
   }
   if (event.key in keys || event.code === 'Space') {

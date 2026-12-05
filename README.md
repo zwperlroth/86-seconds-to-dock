@@ -14,7 +14,7 @@ From the project directory, run `python3 -m http.server 8000` and open [localhos
 | P | Pause or resume |
 | R | Retry the same layout and orientation, or repeat the tutorial |
 
-**Launch Mission** opens the Mission Roster. Selecting a level starts the flight. Each timed mission opens with a sector survey before its clock starts. Press Enter to skip it. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
+**Launch Mission** opens the Mission Roster. Selecting a level starts the flight. The level’s music begins with the sector survey and continues into flight. Press Enter to skip the survey. You start with the full 86 seconds of oxygen either way. In the playtest all five entries are open. The sequential-release setting (`PLAYTEST = false` in `campaign.js`) unlocks each level after all preceding quotas have been met. The roster remembers the most crew actually returned in this browser, including partial rescues.
 
 | Level | Crew to return | Thrust (u/s²) | Full burn time | Station speed |
 | --- | --- | --- | --- | --- |
