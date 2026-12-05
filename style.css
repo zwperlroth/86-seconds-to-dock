@@ -363,7 +363,9 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .instruments dl { grid-template-columns: minmax(0, 1fr); }
   .instruments dl div { display: flex; justify-content: space-between; padding: 4px; }
   .instruments dl .velocity-cell { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .instruments .tank dt, .instruments .tank dd { padding-inline: 3px; }
+  .instruments dl .tank { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .instruments .tank dt, .instruments .tank dd { grid-area: 1 / 1; padding-inline: 3px; }
+  .instruments .tank dd { text-align: right; }
   .crew, .mission-clock { padding: 3px 5px; }
   .crew { display: grid; gap: 2px; font-size: 15px; }
   .crew-text { gap: 2px; }
